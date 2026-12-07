@@ -4,6 +4,7 @@ import type { QuizRun } from "@/lib/store";
 import { useStore, useUI } from "@/lib/store";
 import { HIRA, KATA, DAK_H, DAK_K, YOO_H, YOO_K, GRID, HIRA_BY_R, KATA_BY_R, ROWS, type Script } from "@/lib/kana";
 import { knownIn } from "@/lib/stats";
+import { dateKey, addDays } from "@/lib/dates";
 
 export function AreaChart({ runs }: { runs: QuizRun[] }) {
   const rs = runs.slice(-14);
@@ -47,7 +48,6 @@ export function AreaChart({ runs }: { runs: QuizRun[] }) {
   );
 }
 
-/* Grafik gabungan seluruh variabel BAB 1 — multi-ring concentric */
 export function RingsChart() {
   const memorized = useStore(s => s.memorized);
   const groups = [
@@ -95,7 +95,6 @@ export function RingsChart() {
   );
 }
 
-/* Peta hafalan gojūon — versi upgrade: toggle aksara, label baris, romaji, counter per baris */
 export function KanaHeatmap() {
   const memorized = useStore(s => s.memorized);
   const openKana = useUI(s => s.openKana);
@@ -153,6 +152,37 @@ export function KanaHeatmap() {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+export function ActivityCalendar({ log, weeks = 16 }: { log: Record<string, number>; weeks?: number }) {
+  const today = new Date();
+  const todayK = dateKey(today);
+  let start = addDays(today, -(weeks * 7 - 1));
+  start = addDays(start, -start.getDay());
+  const weeksArr: { key: string; count: number; isToday: boolean }[][] = [];
+  let cur: { key: string; count: number; isToday: boolean }[] = [];
+  let d = new Date(start);
+  while (true) {
+    const k = dateKey(d);
+    cur.push({ key: k, count: log[k] ?? 0, isToday: k === todayK });
+    if (cur.length === 7) { weeksArr.push(cur); cur = []; }
+    if (k === todayK) break;
+    d = addDays(d, 1);
+  }
+  if (cur.length) weeksArr.push(cur);
+  const lvl = (n: number) => n === 0 ? "lv0" : n < 5 ? "lv1" : n < 15 ? "lv2" : n < 30 ? "lv3" : "lv4";
+  return (
+    <div className="actcal" role="img" aria-label="Kalender aktivitas belajar">
+      {weeksArr.map((week, wi) => (
+        <div className="actcal-week" key={wi}>
+          {week.map(cell => (
+            <div key={cell.key} className={`actcal-cell ${lvl(cell.count)}${cell.isToday ? " today" : ""}`}
+              title={`${cell.key}: ${cell.count} aksi`} />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }

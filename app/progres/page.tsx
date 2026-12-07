@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useStore, useUI, snapshot, type Data } from "@/lib/store";
 import { knownIn, baseKnown, mastery, levelOf, bestPct, bestStreak } from "@/lib/stats";
 import { Reveal, Ring, useLockBody } from "@/components/ui";
-import { AreaChart, RingsChart, KanaHeatmap } from "@/components/Charts";
+import { AreaChart, RingsChart, KanaHeatmap, ActivityCalendar } from "@/components/Charts";
+import { StreakTargetCard, BadgeGallery } from "@/components/Retensi";
 
 const fmt = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 export default function Progres() {
@@ -23,7 +24,7 @@ export default function Progres() {
   const vKnown = knownIn(s.vocabKnown, s.vocab);
 
   const download = () => {
-    const blob = new Blob([JSON.stringify({ app: "nihongo-zero", version: 1, exportedAt: new Date().toISOString(), ...snapshot() }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "nihongo-zero", version: 2, exportedAt: new Date().toISOString(), ...snapshot() }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = `nihongo-zero-${new Date().toISOString().slice(0, 10)}.json`; a.click();
@@ -50,7 +51,7 @@ export default function Progres() {
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">録</span> Progres · ダッシュボード</p>
         <h1>Progres lu — semua angka jadi grafik</h1>
-        <p className="lead">Semua variabel di sistem ini — kana, dakuten/yōon, kosakata, skor kuis, sesi flashcard — divisualkan di bawah biar lu bisa lihat <b>di mana lu kuat dan di mana harus digenjot</b>. Nama profil bisa lu ganti sendiri.</p>
+        <p className="lead">Semua variabel di sistem ini — kana, kosakata, skor kuis, streak, achievement — divisualkan di bawah biar lu bisa lihat <b>di mana lu kuat dan di mana harus digenjot</b>. Nama profil bisa lu ganti sendiri.</p>
         <div className="head-row">
           <button className="btn" onClick={download}>⇩ Unduh cadangan</button>
           <button className="btn" onClick={() => fileRef.current?.click()}>⇧ Pulihkan</button>
@@ -83,6 +84,22 @@ export default function Progres() {
         <Reveal delay={180}><div className="card stat"><b>{s.flashSessions}</b><span>Sesi Flash</span></div></Reveal>
       </div>
 
+      <div className="grid g2" style={{ marginTop: 20 }}>
+        <Reveal><StreakTargetCard /></Reveal>
+        <Reveal delay={80}>
+          <div className="card">
+            <p className="mini-label">Kalender Aktivitas · 16 minggu terakhir</p>
+            <ActivityCalendar log={s.activityLog} />
+            <div className="actcal-legend">
+              <span>Sedikit</span>
+              <span className="actcal-cell lv1" /><span className="actcal-cell lv2" />
+              <span className="actcal-cell lv3" /><span className="actcal-cell lv4" />
+              <span>Banyak</span>
+            </div>
+          </div>
+        </Reveal>
+      </div>
+
       <Reveal><div style={{ marginTop: 20 }}><RingsChart /></div></Reveal>
 
       <Reveal><div style={{ marginTop: 20 }}><KanaHeatmap /></div></Reveal>
@@ -107,8 +124,10 @@ export default function Progres() {
         </div></Reveal>
       </div>
 
+      <Reveal><div style={{ marginTop: 20 }}><BadgeGallery /></div></Reveal>
+
       <div className="grid g3" style={{ marginTop: 20 }}>
-        {[["🏅", `${bestPct(s.runs)}%`, "Skor Terbaik"], ["🎯", `${s.runs.length}×`, "Latihan Dimainkan"], ["🔥", `${bestStreak(s.runs)}`, "Streak Terbaik"],
+        {[["🏅", `${bestPct(s.runs)}%`, "Skor Terbaik"], ["🎯", `${s.runs.length}×`, "Latihan Dimainkan"], ["🔥", `${bestStreak(s.runs)}`, "Streak Terbaik Kuis"],
           ["🎴", `${s.flashSessions}`, "Sesi Flashcard"], ["✍️", `${custom}`, "Kata Buatan"], ["📚", `${s.vocab.length}`, "Total Kata"]].map(([e, v, l], i) => (
           <Reveal key={l} delay={i * 50}><div className="card stat"><b>{e} {v}</b><span>{l}</span></div></Reveal>
         ))}
@@ -129,7 +148,7 @@ export default function Progres() {
 
       <Reveal><div className="card danger" style={{ marginTop: 20 }}>
         <p className="mini-label" style={{ color: "var(--danger)" }}>Zona berbahaya</p>
-        <p className="muted" style={{ fontSize: 13 }}>Hapus semua progres: kana hafal, kata hafal, <b>kata buatan lu</b>, skor latihan, streak, dan riwayat. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
+        <p className="muted" style={{ fontSize: 13 }}>Hapus semua progres: kana hafal, kata hafal, <b>kata buatan lu</b>, skor latihan, streak, badge, dan riwayat. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
         <button className="btn btn-danger" style={{ marginTop: 12 }} onClick={() => setConfirm(true)}>Hapus semua progres</button>
       </div></Reveal>
 
@@ -137,7 +156,7 @@ export default function Progres() {
         <div className="scrim" onClick={() => setConfirm(false)}>
           <div className="modal card" role="alertdialog" aria-modal="true" aria-label="Konfirmasi hapus" onClick={e => e.stopPropagation()}>
             <div className="modal-head"><span className="kanji-badge" style={{ background: "linear-gradient(135deg,var(--red),var(--red-deep))", color: "#fff" }}>危</span><b>Yakin hapus semua progres?</b></div>
-            <p className="muted" style={{ fontSize: 13 }}>Kana hafal, kata hafal, <b>kata buatan lu</b>, skor latihan, streak, dan riwayat — semua balik ke nol. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
+            <p className="muted" style={{ fontSize: 13 }}>Kana hafal, kata hafal, <b>kata buatan lu</b>, skor latihan, streak, badge, dan riwayat — semua balik ke nol. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
             <div className="cta-row">
               <button className="btn" onClick={() => setConfirm(false)}>Batal</button>
               <button className="btn btn-danger" onClick={doReset}>Ya, hapus semua</button>

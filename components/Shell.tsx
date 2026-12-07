@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useStore, useUI } from "@/lib/store";
 import { baseKnown } from "@/lib/stats";
+import { calcStreak } from "@/lib/dates";
 import { initAudio } from "@/lib/audio";
 import { Ring } from "./ui";
 
@@ -24,11 +25,13 @@ export default function Shell() {
   const [sideOpen, setSideOpen] = useState(true);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const memorized = useStore(s => s.memorized);
+  const activityLog = useStore(s => s.activityLog);
   const audio = useStore(s => s.audio);
   const setAudio = useStore(s => s.setAudio);
   const setPalette = useUI(s => s.setPalette);
   const known = baseKnown(memorized);
   const pct = Math.round(known / 92 * 100);
+  const streak = calcStreak(activityLog);
 
   useEffect(() => {
     void useStore.persist.rehydrate();
@@ -40,7 +43,7 @@ export default function Shell() {
     try {
       const sv = localStorage.getItem(SIDE_KEY);
       if (sv === "1") open = true; else if (sv === "0") open = false;
-    } catch { /* private mode — pakai default */ }
+    } catch { /* private mode */ }
     setSideOpen(open);
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     return () => { cleanup(); window.removeEventListener("scroll", onScroll); };
@@ -78,6 +81,7 @@ export default function Shell() {
           <span>🔍</span><span className="searchtxt">Cari kana, kata, halaman…</span><kbd>Ctrl K</kbd>
         </button>
         <div className="top-right">
+          <span className="pill streak-pill" title="Streak belajar harian">🔥<b>{streak}</b></span>
           <button className="pillbtn" onClick={toggleTheme} title="Ganti tema" aria-label="Ganti tema">
             {theme === "light" ? <>☀️<span>Terang</span></> : <>🌙<span>Gelap</span></>}
           </button>
@@ -103,7 +107,7 @@ export default function Shell() {
         <div className="side-card card">
           <Ring pct={pct} size={56} stroke={6} />
           <div><b>{known}/92</b><small>kana hafal</small></div>
-          <p>Fase 1 beres kalau latihan campur stabil <b>90%+</b>.</p>
+          <p>Fase 1 beres kalau latihan campur stabil <b>90%+</b>. 🔥 Streak <b>{streak}</b> hari.</p>
         </div>
       </aside>
 

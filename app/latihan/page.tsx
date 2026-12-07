@@ -1,42 +1,83 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { HIRA, KATA, ALL_KANA, shuffle, type Kana } from "@/lib/kana";
+import Link from "next/link";
+import { HIRA, KATA, ALL_KANA, shuffle } from "@/lib/kana";
 import { useStore, useUI } from "@/lib/store";
 import { bestPct, bestStreak } from "@/lib/stats";
 import { speak, blip } from "@/lib/audio";
+import { CATS, type Vocab, type VocabCat } from "@/lib/vocab";
 import { Reveal, Ring } from "@/components/ui";
 
+type Source = "kana" | "vocab";
 type Mode = "h" | "k" | "mix";
 type Scope = "base" | "all";
 type Dir = "read" | "write" | "listen";
 const QTIME = 8;
+const COUNTS = [10, 15, 20];
 const MODES: { id: Mode; label: string; jp: string }[] = [
   { id: "h", label: "Hiragana", jp: "ひらがな" }, { id: "k", label: "Katakana", jp: "カタカナ" }, { id: "mix", label: "Campur", jp: "混合" }
 ];
-const DIRS: { id: Dir; icon: string; label: string; short: string; desc: string }[] = [
-  { id: "read", icon: "読", label: "Baca", short: "Baca", desc: "Kana muncul → pilih bacaannya" },
-  { id: "write", icon: "書", label: "Tulis", short: "Tulis", desc: "Romaji muncul → pilih kananya" },
-  { id: "listen", icon: "聞", label: "Dengar", short: "Dengar", desc: "Audio diputar → pilih kananya" }
+const DIRS: { id: Dir; icon: string; label: string; short: string; descKana: string; descVocab: string }[] = [
+  { id: "read", icon: "読", label: "Baca", short: "Baca", descKana: "Kana muncul → pilih bacaannya", descVocab: "Kata muncul → pilih artinya" },
+  { id: "write", icon: "書", label: "Tulis", short: "Tulis", descKana: "Romaji muncul → pilih kananya", descVocab: "Arti muncul → pilih kata Jepangnya" },
+  { id: "listen", icon: "聞", label: "Dengar", short: "Dengar", descKana: "Audio diputar → pilih kananya", descVocab: "Audio diputar → pilih artinya" }
 ];
-const COUNTS = [10, 15, 20];
-interface Q { k: Kana; opts: Kana[]; correct: number; picked: number }
+interface QItem { id: string; jp: string; romaji: string; arti: string; isVocab: boolean }
+interface Q {
+  item: QItem; display: string; dispClass: string; isAudio: boolean;
+  opts: string[]; optRender: "kana" | "jp" | "text"; correct: number; picked: number; feedback: string;
+}
 interface Game {
   qs: Q[]; qi: number; streak: number; best: number; correct: number;
-  wrong: { k: Kana; picked: string }[]; phase: "play" | "done";
+  wrong: { item: QItem; truth: string; picked: string }[]; phase: "play" | "done";
   prevBest: number; prevStreak: number; label: string; dir: Dir; timed: boolean; count: number;
+  source: Source; pool: QItem[];
 }
-function build(mode: Mode, scope: Scope, dir: Dir, count: number, timed: boolean, prevBest: number, prevStreak: number, forced?: Kana[]): Game {
-  const basePool = scope === "base"
-    ? (mode === "h" ? HIRA : mode === "k" ? KATA : [...HIRA, ...KATA])
-    : ALL_KANA.filter(k => mode === "mix" || k.script === mode);
-  const picks = shuffle(forced ?? basePool).slice(0, forced ? Math.min(count, forced.length) : count);
-  const qs: Q[] = picks.map(k => {
-    const dis = shuffle(basePool.filter(x => x.script === k.script && x.romaji !== k.romaji && x.jp !== k.jp)).slice(0, 3);
-    const opts = shuffle([k, ...dis]);
-    return { k, opts, correct: opts.findIndex(o => o.id === k.id), picked: -1 };
+function makePool(source: Source, mode: Mode, scope: Scope, category: "all" | VocabCat, vocab: Vocab[]): QItem[] {
+  if (source === "kana") {
+    const base = scope === "base"
+      ? (mode === "h" ? HIRA : mode === "k" ? KATA : [...HIRA, ...KATA])
+      : ALL_KANA.filter(k => mode === "mix" || k.script === mode);
+    return base.map(k => ({ id: k.id, jp: k.jp, romaji: k.romaji, arti: k.romaji, isVocab: false }));
+  }
+  const filtered = category === "all" ? vocab : vocab.filter(v => v.cat === category);
+  return filtered.map(v => ({ id: v.id, jp: v.jp, romaji: v.romaji, arti: v.arti, isVocab: true }));
+}
+function optField(item: QItem, dir: Dir, source: Source): string {
+  if (dir === "read") return source === "kana" ? item.romaji : item.arti;
+  if (dir === "write") return item.jp;
+  return source === "kana" ? item.jp : item.arti;
+}
+function buildOpts(item: QItem, pool: QItem[], dir: Dir, source: Source): { opts: string[]; correct: number } {
+  const correctVal = optField(item, dir, source);
+  const dis: string[] = [];
+  for (const o of shuffle(pool.filter(x => x.id !== item.id))) {
+    const v = optField(o, dir, source);
+    if (v !== correctVal && !dis.includes(v)) dis.push(v);
+    if (dis.length === 3) break;
+  }
+  const opts = shuffle([correctVal, ...dis]);
+  return { opts, correct: opts.indexOf(correctVal) };
+}
+function build(source: Source, dir: Dir, count: number, timed: boolean, prevBest: number, prevStreak: number, pool: QItem[], label: string, forced?: QItem[]): Game {
+  const picks = shuffle(forced ?? pool).slice(0, forced ? Math.min(count, forced.length) : count);
+  const qs: Q[] = picks.map(item => {
+    const { opts, correct } = buildOpts(item, pool, dir, source);
+    let display = "", dispClass = "qj", isAudio = false;
+    if (dir === "listen") isAudio = true;
+    else if (dir === "read") { display = item.jp; dispClass = item.isVocab ? "qj qj-word" : "qj"; }
+    else { if (source === "kana") { display = item.romaji; dispClass = "qj"; } else { display = item.arti; dispClass = "qj qj-arti"; } }
+    const optRender: Q["optRender"] = dir === "write"
+      ? (source === "kana" ? "kana" : "jp")
+      : (dir === "listen" && source === "kana" ? "kana" : "text");
+    const feedback = item.isVocab ? `${item.jp} = ${item.arti}` : `${item.jp} = ${item.romaji}`;
+    return { item, display, dispClass, isAudio, opts, optRender, correct, picked: -1, feedback };
   });
-  const label = `${MODES.find(m => m.id === mode)!.jp}${scope === "all" ? " +拡張" : ""} · ${DIRS.find(d => d.id === dir)!.short}${forced ? " · drill" : ""}`;
-  return { qs, qi: 0, streak: 0, best: 0, correct: 0, wrong: [], phase: "play", prevBest, prevStreak, label, dir, timed, count: qs.length };
+  return {
+    qs, qi: 0, streak: 0, best: 0, correct: 0, wrong: [], phase: "play",
+    prevBest, prevStreak, label: forced ? `${label} · drill` : label,
+    dir, timed, count: qs.length, source, pool
+  };
 }
 const grade = (p: number): [string, string, string] =>
   p >= 95 ? ["S", "Sempurna! 完璧！", "var(--green)"]
@@ -48,8 +89,11 @@ const grade = (p: number): [string, string, string] =>
 export default function Latihan() {
   const runs = useStore(s => s.runs);
   const addRun = useStore(s => s.addRun);
+  const vocab = useStore(s => s.vocab);
+  const [source, setSource] = useState<Source>("kana");
   const [mode, setMode] = useState<Mode>("mix");
   const [scope, setScope] = useState<Scope>("base");
+  const [category, setCategory] = useState<"all" | VocabCat>("all");
   const [dir, setDir] = useState<Dir>("read");
   const [count, setCount] = useState(10);
   const [timed, setTimed] = useState(false);
@@ -59,16 +103,32 @@ export default function Latihan() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const advanceRef = useRef<() => void>(() => {});
   const answerRef = useRef<(i: number) => void>(() => {});
-  const startRef = useRef<(forced?: Kana[]) => void>(() => {});
+  const startRef = useRef<() => void>(() => {});
   useEffect(() => { gRef.current = g; }, [g]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   const record = bestPct(runs);
   const topStreak = bestStreak(runs);
-  const start = (forced?: Kana[]) => {
+  const vocabCount = source === "vocab"
+    ? (category === "all" ? vocab.length : vocab.filter(v => v.cat === category).length)
+    : 0;
+  const vocabOk = source !== "vocab" || vocabCount >= 4;
+
+  const computeLabel = () => {
+    const dirShort = DIRS.find(d => d.id === dir)!.short;
+    if (source === "kana") return `${MODES.find(m => m.id === mode)!.jp}${scope === "all" ? " +拡張" : ""} · ${dirShort}`;
+    const cat = category === "all" ? "" : ` · ${CATS.find(c => c.id === category)!.label}`;
+    return `Kosakata${cat} · ${dirShort}`;
+  };
+  const beginGame = (pool: QItem[], forced?: QItem[]) => {
     if (timer.current) clearTimeout(timer.current);
     setTick(QTIME);
-    setG(build(mode, scope, dir, count, timed, record, topStreak, forced));
+    setG(build(source, dir, count, timed, bestPct(runs), bestStreak(runs), pool, computeLabel(), forced));
+  };
+  const start = () => {
+    const pool = makePool(source, mode, scope, category, vocab);
+    if (source === "vocab" && pool.length < 4) return;
+    beginGame(pool);
   };
   startRef.current = start;
   const advance = () => {
@@ -86,13 +146,14 @@ export default function Latihan() {
     if (!cur || cur.phase !== "play" || cur.qs[cur.qi].picked !== -1 || i < 0 || i > 3) return;
     const q = cur.qs[cur.qi], ok = i === q.correct;
     blip(ok);
+    const truth = q.item.isVocab ? q.item.arti : q.item.romaji;
     setG({
       ...cur,
       qs: cur.qs.map((x, xi) => xi === cur.qi ? { ...x, picked: i } : x),
       streak: ok ? cur.streak + 1 : 0,
       best: Math.max(cur.best, ok ? cur.streak + 1 : 0),
       correct: cur.correct + (ok ? 1 : 0),
-      wrong: ok ? cur.wrong : [...cur.wrong, { k: q.k, picked: q.opts[i].romaji }]
+      wrong: ok ? cur.wrong : [...cur.wrong, { item: q.item, truth, picked: q.opts[i] }]
     });
     timer.current = setTimeout(advance, 1000);
   };
@@ -100,11 +161,11 @@ export default function Latihan() {
   const drill = () => {
     const cur = gRef.current;
     if (!cur) return;
-    const pool = [...new Map(cur.wrong.map(w => [w.k.id, w.k])).values()];
-    if (pool.length) start(pool);
+    const wrongItems = [...new Map(cur.wrong.map(w => [w.item.id, w.item])).values()];
+    if (wrongItems.length) beginGame(cur.pool, wrongItems);
   };
 
-  // timer per soal (mode tekanan waktu)
+    // timer per soal (mode tekanan waktu)
   useEffect(() => {
     const cur = gRef.current;
     if (!cur || cur.phase !== "play" || !cur.timed || cur.qs[cur.qi].picked !== -1) return;
@@ -117,26 +178,25 @@ export default function Latihan() {
         clearInterval(iv);
         const c = gRef.current;
         if (!c || c.phase !== "play" || c.qs[c.qi].picked !== -1) return;
+        const it = c.qs[c.qi].item;
         blip(false);
         setG({
           ...c,
           qs: c.qs.map((x, xi) => xi === c.qi ? { ...x, picked: -2 } : x),
           streak: 0,
-          wrong: [...c.wrong, { k: c.qs[c.qi].k, picked: "⏱ waktu habis" }]
+          wrong: [...c.wrong, { item: it, truth: it.isVocab ? it.arti : it.romaji, picked: "⏱ waktu habis" }]
         });
-        timer.current = setTimeout(advance, 1100);
+        timer.current = setTimeout(() => advanceRef.current(), 1100);
       }
     }, 100);
     return () => clearInterval(iv);
   }, [g]);
 
-  // auto-play audio buat mode Dengar
   useEffect(() => {
     const cur = gRef.current;
-    if (cur && cur.phase === "play" && cur.dir === "listen" && cur.qs[cur.qi].picked === -1) speak(cur.qs[cur.qi].k.jp);
+    if (cur && cur.phase === "play" && cur.dir === "listen" && cur.qs[cur.qi].picked === -1) speak(cur.qs[cur.qi].item.jp);
   }, [g?.qi, g?.phase, g?.dir]);
 
-  // keyboard: 1–4 jawab, Enter lanjut, R ulang audio — pakai fnRef biar dependency array kosong
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -146,7 +206,7 @@ export default function Latihan() {
       if (cur.phase === "play") {
         if (["1", "2", "3", "4"].includes(e.key)) answerRef.current(+e.key - 1);
         else if (e.key === "Enter") advanceRef.current();
-        else if (e.key.toLowerCase() === "r" && cur.dir === "listen") speak(cur.qs[cur.qi].k.jp);
+        else if (e.key.toLowerCase() === "r" && cur.dir === "listen") speak(cur.qs[cur.qi].item.jp);
       } else if (e.key === "Enter") startRef.current();
     };
     window.addEventListener("keydown", onKey);
@@ -157,14 +217,14 @@ export default function Latihan() {
   const pct = g ? Math.round(g.correct / g.qs.length * 100) : 0;
   const [gl, gm, gc] = grade(pct);
   const ratio = tick / QTIME;
-  const wrongUnique = g ? new Set(g.wrong.map(w => w.k.id)).size : 0;
+  const wrongUnique = g ? new Set(g.wrong.map(w => w.item.id)).size : 0;
 
   return (
     <>
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">練</span> Halaman Latihan · 練習</p>
         <h1>Latihan — ためして buktiin, bukan nebak</h1>
-        <p className="lead">Kuis uji kana lu dengan 3 mode soal: <b>Baca</b>, <b>Tulis</b>, dan <b>Dengar</b>. Salah dicatat buat di-review di akhir — terus bisa langsung <b>drill cuma soal yang salah</b>. Keyboard: <kbd>1</kbd>–<kbd>4</kbd> buat jawab.</p>
+        <p className="lead">Kuis uji <b>kana &amp; kosakata</b> lu dengan 3 mode soal: <b>Baca</b>, <b>Tulis</b>, dan <b>Dengar</b>. Pilih sumber soal (Kana atau Kosakata). Salah dicatat buat di-review — terus bisa langsung <b>drill cuma soal yang salah</b>. Keyboard: <kbd>1</kbd>–<kbd>4</kbd> buat jawab.</p>
         <div className="head-row">
           <span className="chip gold static">Rekor <b>{record}%</b></span>
           <span className="chip static">Dimainkan <b>{runs.length}×</b></span>
@@ -176,25 +236,49 @@ export default function Latihan() {
       {!g && (
         <Reveal delay={100}>
           <div className="card" style={{ maxWidth: 720, margin: "0 auto" }}>
+            <p className="setup-label">Sumber soal</p>
+            <div className="seg">
+              <button className={source === "kana" ? "on" : ""} onClick={() => setSource("kana")}>仮名 Kana</button>
+              <button className={source === "vocab" ? "on" : ""} onClick={() => setSource("vocab")}>語 Kosakata</button>
+            </div>
+
             <p className="setup-label">Mode soal</p>
             <div className="dir-grid">
               {DIRS.map(d => (
                 <button key={d.id} className={`dir-card ${dir === d.id ? "on" : ""}`} onClick={() => setDir(d.id)}>
                   <span className="di jp">{d.icon}</span>
                   <b>{d.label}</b>
-                  <small>{d.desc}</small>
+                  <small>{source === "kana" ? d.descKana : d.descVocab}</small>
                 </button>
               ))}
             </div>
-            <p className="setup-label">Aksara</p>
-            <div className="seg">
-              {MODES.map(m => <button key={m.id} className={mode === m.id ? "on" : ""} onClick={() => setMode(m.id)}>{m.jp} {m.label}</button>)}
-            </div>
-            <p className="setup-label">Cakupan</p>
-            <div className="toolbar" style={{ marginBottom: 0, gap: 8 }}>
-              <button className={`chip ${scope === "base" ? "on" : ""}`} onClick={() => setScope("base")}>Dasar 92</button>
-              <button className={`chip ${scope === "all" ? "on" : ""}`} onClick={() => setScope("all")}>+ Dakuten &amp; Yōon (208)</button>
-            </div>
+
+            {source === "kana" ? (
+              <>
+                <p className="setup-label">Aksara</p>
+                <div className="seg">
+                  {MODES.map(m => <button key={m.id} className={mode === m.id ? "on" : ""} onClick={() => setMode(m.id)}>{m.jp} {m.label}</button>)}
+                </div>
+                <p className="setup-label">Cakupan</p>
+                <div className="toolbar" style={{ marginBottom: 0, gap: 8 }}>
+                  <button className={`chip ${scope === "base" ? "on" : ""}`} onClick={() => setScope("base")}>Dasar 92</button>
+                  <button className={`chip ${scope === "all" ? "on" : ""}`} onClick={() => setScope("all")}>+ Dakuten &amp; Yōon (208)</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="setup-label">Kategori</p>
+                <div className="toolbar" style={{ marginBottom: 0, gap: 8 }}>
+                  <button className={`chip ${category === "all" ? "on" : ""}`} onClick={() => setCategory("all")}>Semua</button>
+                  {CATS.map(c => <button key={c.id} className={`chip ${category === c.id ? "on" : ""}`} onClick={() => setCategory(c.id)}>{c.jp} {c.label}</button>)}
+                </div>
+                <p className="vocab-count" style={{ marginTop: 8 }}>{vocabCount} kata tersedia</p>
+                {!vocabOk && (
+                  <p className="vocab-warn">⚠ Butuh minimal 4 kata buat bikin kuis. Tambah dulu di <Link href="/kamus">Kamus →</Link></p>
+                )}
+              </>
+            )}
+
             <p className="setup-label">Jumlah soal</p>
             <div className="toolbar" style={{ marginBottom: 0, gap: 8 }}>
               {COUNTS.map(c => <button key={c} className={`chip ${count === c ? "on" : ""}`} onClick={() => setCount(c)}>{c} soal</button>)}
@@ -205,7 +289,7 @@ export default function Latihan() {
               <button className={`sw ${timed ? "on" : ""}`} role="switch" aria-checked={timed} aria-label="Mode tekanan waktu" onClick={() => setTimed(!timed)} />
             </label>
             <div className="cta-row" style={{ justifyContent: "center", marginTop: 22 }}>
-              <button className="btn btn-primary" onClick={() => start()}>Mulai latihan →</button>
+              <button className="btn btn-primary" onClick={start} disabled={!vocabOk}>Mulai latihan →</button>
             </div>
             <p className="hints"><kbd>1</kbd>–<kbd>4</kbd> jawab · <kbd>Enter</kbd> lanjut{dir === "listen" ? <> · <kbd>R</kbd> ulang audio</> : null}</p>
           </div>
@@ -231,33 +315,37 @@ export default function Latihan() {
           )}
           <div className="quiz-q">
             <p className="mini-label" style={{ marginTop: 10 }}>
-              {g.dir === "read" ? "Bacanya apa?" : g.dir === "write" ? "Kananya yang mana?" : "Dengar & pilih kananya"}
+              {g.dir === "read" ? (g.source === "kana" ? "Bacanya apa?" : "Artinya apa?")
+                : g.dir === "write" ? (g.source === "kana" ? "Kananya yang mana?" : "Kata Jepangnya yang mana?")
+                : (g.source === "kana" ? "Dengar & pilih kananya" : "Dengar & pilih artinya")}
             </p>
-            {g.dir === "listen" ? (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "10px 0" }}>
-                <button className="btn-replay" onClick={() => speak(q.k.jp)} aria-label="Putar ulang audio">🔊</button>
+            {q.isAudio ? (
+              <div className="listen-wrap">
+                <button className="btn-replay" onClick={() => speak(q.item.jp)} aria-label="Putar ulang audio">🔊</button>
                 <span className="muted" style={{ fontSize: 12 }}>klik / tekan <kbd>R</kbd> buat dengar lagi</span>
               </div>
             ) : (
-              <span className="qj" key={q.k.id}>{g.dir === "read" ? q.k.jp : q.k.romaji}</span>
+              <span className={q.dispClass} key={q.item.id}>{q.display}</span>
             )}
           </div>
           <div className="opts">
             {q.opts.map((o, oi) => {
               const cls = q.picked === -1 ? "" : oi === q.correct ? "ok" : oi === q.picked ? "bad" : "dim";
               return (
-                <button key={o.id} className={`opt ${cls}`} disabled={q.picked !== -1} onClick={() => answer(oi)}>
+                <button key={oi} className={`opt ${cls}`} disabled={q.picked !== -1} onClick={() => answer(oi)}>
                   <kbd>{oi + 1}</kbd>
-                  {g.dir === "read" ? o.romaji : <span className="opt-kana">{o.jp}</span>}
+                  {q.optRender === "kana" ? <span className="opt-kana">{o}</span>
+                    : q.optRender === "jp" ? <span className="opt-jp">{o}</span>
+                    : o}
                 </button>
               );
             })}
           </div>
           <p className={`feedback ${q.picked === -1 ? "" : q.picked === q.correct ? "good" : "nope"}`}>
             {q.picked === -1 ? "\u00A0"
-              : q.picked === q.correct ? `✓ Bener! ${q.k.jp} = ${q.k.romaji}`
-              : q.picked === -2 ? `⏱ Waktu habis — ${q.k.jp} dibaca ${q.k.romaji}.`
-              : `✗ Salah — ${q.k.jp} dibaca ${q.k.romaji}.`}
+              : q.picked === q.correct ? `✓ Bener! ${q.feedback}`
+              : q.picked === -2 ? `⏱ Waktu habis — ${q.feedback}.`
+              : `✗ Salah — ${q.feedback}.`}
           </p>
           {q.picked !== -1 && <div style={{ textAlign: "center" }}><button className="btn btn-sm" onClick={advance}>Lanjut → (Enter)</button></div>}
         </div>
@@ -285,16 +373,16 @@ export default function Latihan() {
               <div style={{ textAlign: "left", marginTop: 18 }}>
                 <p className="mini-label">Review kesalahan lu — klik buat dengar</p>
                 {g.wrong.map((w, i) => (
-                  <button key={i} className="review-item" style={{ width: "100%" }} onClick={() => speak(w.k.jp)}>
-                    <b>{w.k.jp}</b>
-                    <span>benernya <b style={{ color: "var(--green)", fontSize: 15 }}>{w.k.romaji}</b> · lu jawab <b style={{ color: "var(--red)", fontSize: 15 }}>{w.picked}</b></span>
+                  <button key={i} className="review-item" style={{ width: "100%" }} onClick={() => speak(w.item.jp)}>
+                    <b>{w.item.jp}</b>
+                    <span>{w.item.isVocab ? "artinya" : "dibaca"} <b style={{ color: "var(--green)", fontSize: 15 }}>{w.truth}</b> · lu jawab <b style={{ color: "var(--red)", fontSize: 15 }}>{w.picked}</b></span>
                     <span style={{ marginLeft: "auto" }}>🔊</span>
                   </button>
                 ))}
               </div>
             )}
             <div className="cta-row" style={{ justifyContent: "center" }}>
-              <button className="btn btn-primary" onClick={() => start()}>↻ Main lagi (Enter)</button>
+              <button className="btn btn-primary" onClick={start}>↻ Main lagi (Enter)</button>
               {wrongUnique > 0 && <button className="btn" onClick={drill}>🎯 Drill yang salah ({wrongUnique})</button>}
               <button className="btn" onClick={() => setG(null)}>⚙ Ganti mode</button>
             </div>

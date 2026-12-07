@@ -422,6 +422,44 @@ input[type=range]{accent-color:var(--red);width:100%}
 .empty{padding:28px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:14px;margin-top:14px}
 .empty a{color:var(--blue);font-weight:700}
 
+/* ---- Batch A: kuis kosakata + flashcard kosakata ---- */
+.opt{flex-wrap:wrap;text-align:center}
+.opt-jp{font-family:var(--font-d);font-size:19px;line-height:1.2}
+.qj-word{font-size:clamp(40px,8vw,68px)}
+.qj-arti{font-family:var(--font-b);font-size:clamp(26px,5vw,42px);font-weight:700}
+.vocab-count{font-size:12px;color:var(--muted)}
+.vocab-warn{margin-top:10px;font-size:13px;color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);border-radius:10px;padding:10px 14px}
+.vocab-warn a{color:var(--blue);font-weight:700}
+.listen-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0}
+.deck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.deck-card{cursor:pointer;text-align:center;transition:.18s;padding:20px 16px}
+.deck-card:hover{transform:translateY(-2px);border-color:var(--red)}
+.deck-card:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.deck-jp{font-size:26px;color:var(--gold)}
+.fc-detail{font-size:13px;color:var(--muted)}
+.fc-detail.vocab{font-size:19px;color:var(--text);font-weight:700}
+
+/* ---- Batch B: streak, kalender aktivitas, badge ---- */
+.streak-pill b{color:var(--gold);margin-left:2px}
+.actcal{display:flex;gap:3px;overflow-x:auto;padding-bottom:6px;margin-top:12px}
+.actcal-week{display:flex;flex-direction:column;gap:3px}
+.actcal-cell{width:13px;height:13px;border-radius:3px;background:var(--ink2);border:1px solid var(--line);flex-shrink:0}
+.actcal-cell.lv1{background:color-mix(in srgb,var(--gold) 30%,var(--ink2));border-color:transparent}
+.actcal-cell.lv2{background:color-mix(in srgb,var(--gold) 60%,var(--ink2));border-color:transparent}
+.actcal-cell.lv3{background:var(--gold);border-color:transparent}
+.actcal-cell.lv4{background:var(--red);border-color:transparent;box-shadow:0 0 6px color-mix(in srgb,var(--red) 50%,transparent)}
+.actcal-cell.today{outline:2px solid var(--blue);outline-offset:1px}
+.actcal-legend{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin-top:12px}
+.actcal-legend .actcal-cell{border:none}
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.badge-item{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:16px 12px;background:var(--ink2);border:1px solid var(--line);border-radius:14px;transition:.2s}
+.badge-item:hover{transform:translateY(-2px)}
+.badge-item .badge-icon{font-size:28px}
+.badge-item b{font-size:13px}
+.badge-item .badge-jp{font-size:11px;color:var(--gold)}
+.badge-item small{font-size:10px;color:var(--muted);line-height:1.4}
+.badge-item.locked{opacity:.35;filter:grayscale(1)}
+
 /* ---- responsive ---- */
 @media (max-width:1180px){.g4{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:1023px){

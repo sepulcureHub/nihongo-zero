@@ -27,6 +27,7 @@ export const rowStats = (m: Record<string, 1>) => ROWS.map(r => ({
 }));
 export const pickData = (d: Data): Data => ({
   memorized: d.memorized, vocab: d.vocab, vocabKnown: d.vocabKnown,
-  runs: d.runs, flashSessions: d.flashSessions, name: d.name, audio: d.audio
+  runs: d.runs, flashSessions: d.flashSessions, name: d.name, audio: d.audio,
+  activityLog: d.activityLog, dailyTarget: d.dailyTarget, unlockedBadges: d.unlockedBadges
 });
 export type { Kana };
