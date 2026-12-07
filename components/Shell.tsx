@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useStore, useUI } from "@/lib/store";
 import { baseKnown } from "@/lib/stats";
 import { calcStreak } from "@/lib/dates";
+import { srsDue } from "@/lib/srs";
 import { initAudio } from "@/lib/audio";
 import { Ring } from "./ui";
 
@@ -26,12 +27,14 @@ export default function Shell() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const memorized = useStore(s => s.memorized);
   const activityLog = useStore(s => s.activityLog);
+  const srs = useStore(s => s.srs);
   const audio = useStore(s => s.audio);
   const setAudio = useStore(s => s.setAudio);
   const setPalette = useUI(s => s.setPalette);
   const known = baseKnown(memorized);
   const pct = Math.round(known / 92 * 100);
   const streak = calcStreak(activityLog);
+  const due = srsDue(srs).length;
 
   useEffect(() => {
     void useStore.persist.rehydrate();
@@ -81,6 +84,10 @@ export default function Shell() {
           <span>🔍</span><span className="searchtxt">Cari kana, kata, halaman…</span><kbd>Ctrl K</kbd>
         </button>
         <div className="top-right">
+          <Link href="/materi?sub=1.5&deck=review" className={`pill due-pill ${due > 0 ? "hot" : ""}`}
+            title={due > 0 ? `${due} kartu jatuh tempo hari ini` : "Nggak ada tinjauan jatuh tempo"}>
+            🗓<b>{due}</b>
+          </Link>
           <span className="pill streak-pill" title="Streak belajar harian">🔥<b>{streak}</b></span>
           <button className="pillbtn" onClick={toggleTheme} title="Ganti tema" aria-label="Ganti tema">
             {theme === "light" ? <>☀️<span>Terang</span></> : <>🌙<span>Gelap</span></>}
@@ -104,6 +111,13 @@ export default function Shell() {
             </Link>
           ))}
         </nav>
+        {due > 0 && (
+          <Link href="/materi?sub=1.5&deck=review" onClick={navClick} className="side-due">
+            <span className="jp">復習</span>
+            <span><b>{due} kartu</b><small>jatuh tempo hari ini</small></span>
+            <span className="side-due-go">→</span>
+          </Link>
+        )}
         <div className="side-card card">
           <Ring pct={pct} size={56} stroke={6} />
           <div><b>{known}/92</b><small>kana hafal</small></div>

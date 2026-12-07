@@ -2,10 +2,10 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useStore, useUI, snapshot, type Data } from "@/lib/store";
-import { knownIn, baseKnown, mastery, levelOf, bestPct, bestStreak } from "@/lib/stats";
+import { knownIn, baseKnown, grammarKnown, mastery, levelOf, bestPct, bestStreak } from "@/lib/stats";
 import { Reveal, Ring, useLockBody } from "@/components/ui";
 import { AreaChart, RingsChart, KanaHeatmap, ActivityCalendar } from "@/components/Charts";
-import { StreakTargetCard, BadgeGallery } from "@/components/Retensi";
+import { StreakTargetCard, SrsPanel, GrammarPanel, BadgeGallery } from "@/components/Retensi";
 
 const fmt = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 export default function Progres() {
@@ -18,13 +18,16 @@ export default function Progres() {
   useLockBody(confirm);
 
   const base = baseKnown(s.memorized);
-  const pct = mastery(s.memorized, s.vocab, s.vocabKnown, s.runs);
+  const gKnown = grammarKnown(s.grammarKnown);
+  const pct = mastery(s.memorized, s.vocab, s.vocabKnown, s.runs, s.grammarKnown);
   const lv = levelOf(pct);
   const custom = s.vocab.filter(v => v.custom).length;
   const vKnown = knownIn(s.vocabKnown, s.vocab);
+  const cKnown = s.conversations.filter(c => s.convKnown[c.id]).length;
+  const cCustom = s.conversations.filter(c => c.custom).length;
 
   const download = () => {
-    const blob = new Blob([JSON.stringify({ app: "nihongo-zero", version: 2, exportedAt: new Date().toISOString(), ...snapshot() }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "nihongo-zero", version: 5, exportedAt: new Date().toISOString(), ...snapshot() }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = `nihongo-zero-${new Date().toISOString().slice(0, 10)}.json`; a.click();
@@ -51,7 +54,7 @@ export default function Progres() {
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">録</span> Progres · ダッシュボード</p>
         <h1>Progres lu — semua angka jadi grafik</h1>
-        <p className="lead">Semua variabel di sistem ini — kana, kosakata, skor kuis, streak, achievement — divisualkan di bawah biar lu bisa lihat <b>di mana lu kuat dan di mana harus digenjot</b>. Nama profil bisa lu ganti sendiri.</p>
+        <p className="lead">Semua variabel di sistem ini — kana, kosakata, partikel, kalimat percakapan, skor kuis, streak, jadwal memori, achievement — divisualkan di bawah biar lu bisa lihat <b>di mana lu kuat dan di mana harus digenjot</b>.</p>
         <div className="head-row">
           <button className="btn" onClick={download}>⇩ Unduh cadangan</button>
           <button className="btn" onClick={() => fileRef.current?.click()}>⇧ Pulihkan</button>
@@ -77,11 +80,13 @@ export default function Progres() {
         </div>
       </Reveal>
 
-      <div className="grid g4" style={{ marginTop: 20 }}>
+      <div className="grid g3" style={{ marginTop: 20 }}>
         <Reveal delay={0}><div className="card stat"><b>{base}/92</b><span>Kana Dasar</span></div></Reveal>
-        <Reveal delay={60}><div className="card stat"><b>{vKnown}/{s.vocab.length}</b><span>Kosakata</span></div></Reveal>
-        <Reveal delay={120}><div className="card stat"><b>{bestPct(s.runs)}%</b><span>Rekor Kuis</span></div></Reveal>
-        <Reveal delay={180}><div className="card stat"><b>{s.flashSessions}</b><span>Sesi Flash</span></div></Reveal>
+        <Reveal delay={50}><div className="card stat"><b>{vKnown}/{s.vocab.length}</b><span>Kosakata</span></div></Reveal>
+        <Reveal delay={100}><div className="card stat"><b>{gKnown}/9</b><span>Partikel</span></div></Reveal>
+        <Reveal delay={150}><div className="card stat"><b>{cKnown}/{s.conversations.length}</b><span>Kalimat Percakapan</span></div></Reveal>
+        <Reveal delay={200}><div className="card stat"><b>{bestPct(s.runs)}%</b><span>Rekor Kuis</span></div></Reveal>
+        <Reveal delay={250}><div className="card stat"><b>{s.flashSessions}</b><span>Sesi Flash</span></div></Reveal>
       </div>
 
       <div className="grid g2" style={{ marginTop: 20 }}>
@@ -100,19 +105,27 @@ export default function Progres() {
         </Reveal>
       </div>
 
+      <Reveal><div style={{ marginTop: 20 }}><GrammarPanel /></div></Reveal>
+
+      <Reveal><div style={{ marginTop: 20 }}><SrsPanel /></div></Reveal>
+
       <Reveal><div style={{ marginTop: 20 }}><RingsChart /></div></Reveal>
 
       <Reveal><div style={{ marginTop: 20 }}><KanaHeatmap /></div></Reveal>
 
       <div className="grid g2" style={{ marginTop: 20 }}>
         <Reveal><div className="card">
-          <p className="mini-label">Kosakata</p>
+          <p className="mini-label">Kosakata &amp; percakapan</p>
           <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 12 }}>
             <Ring pct={s.vocab.length ? Math.round(vKnown / s.vocab.length * 100) : 0} size={96} stroke={9} color="var(--teal)" />
             <div>
               <p style={{ fontSize: 13 }}>Kata dihafal <b style={{ color: "var(--teal)" }}>{vKnown}/{s.vocab.length}</b></p>
               <p style={{ fontSize: 13 }} className="muted">Kata buatan lu <b style={{ color: "var(--gold)" }}>{custom}</b></p>
-              <Link href="/kamus" className="btn btn-sm" style={{ marginTop: 10 }}>Buka Kamus →</Link>
+              <p style={{ fontSize: 13 }} className="muted">Kalimat buatan lu <b style={{ color: "var(--gold)" }}>{cCustom}</b></p>
+              <div className="cta-row" style={{ marginTop: 10 }}>
+                <Link href="/kamus" className="btn btn-sm">Kamus →</Link>
+                <Link href="/materi?sub=2.11" className="btn btn-sm">Percakapan →</Link>
+              </div>
             </div>
           </div>
         </div></Reveal>
@@ -148,7 +161,7 @@ export default function Progres() {
 
       <Reveal><div className="card danger" style={{ marginTop: 20 }}>
         <p className="mini-label" style={{ color: "var(--danger)" }}>Zona berbahaya</p>
-        <p className="muted" style={{ fontSize: 13 }}>Hapus semua progres: kana hafal, kata hafal, <b>kata buatan lu</b>, skor latihan, streak, badge, dan riwayat. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
+        <p className="muted" style={{ fontSize: 13 }}>Hapus semua progres: kana hafal, kata hafal, partikel paham, kalimat hafal, <b>kata &amp; kalimat buatan lu</b>, skor latihan, streak, jadwal memori, badge, dan riwayat. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
         <button className="btn btn-danger" style={{ marginTop: 12 }} onClick={() => setConfirm(true)}>Hapus semua progres</button>
       </div></Reveal>
 
@@ -156,7 +169,7 @@ export default function Progres() {
         <div className="scrim" onClick={() => setConfirm(false)}>
           <div className="modal card" role="alertdialog" aria-modal="true" aria-label="Konfirmasi hapus" onClick={e => e.stopPropagation()}>
             <div className="modal-head"><span className="kanji-badge" style={{ background: "linear-gradient(135deg,var(--red),var(--red-deep))", color: "#fff" }}>危</span><b>Yakin hapus semua progres?</b></div>
-            <p className="muted" style={{ fontSize: 13 }}>Kana hafal, kata hafal, <b>kata buatan lu</b>, skor latihan, streak, badge, dan riwayat — semua balik ke nol. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
+            <p className="muted" style={{ fontSize: 13 }}>Semua progres balik ke nol, termasuk kalimat percakapan buatan lu. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
             <div className="cta-row">
               <button className="btn" onClick={() => setConfirm(false)}>Batal</button>
               <button className="btn btn-danger" onClick={doReset}>Ya, hapus semua</button>

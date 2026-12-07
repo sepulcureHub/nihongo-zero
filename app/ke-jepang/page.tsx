@@ -1,15 +1,16 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useStore } from "@/lib/store";
-import { baseKnown } from "@/lib/stats";
+import { baseKnown, grammarKnown } from "@/lib/stats";
 import { Reveal } from "@/components/ui";
 
 const PHASES: { no: string; title: string; jp: string; body: ReactNode; items?: ReactNode[] }[] = [
   { no: "FASE 01", title: "Kana: Hiragana + Katakana", jp: "仮名",
     body: <>92 kana dasar + dakuten + yōon + aturan baca. Selesai kalau latihan campur udah stabil di <b>90%+</b>.</> },
   { no: "FASE 02", title: "Kosakata & tata bahasa dasar", jp: "文法",
-    body: <>Fondasi kalimat sehari-hari, plus kanji pertama lu. Kata-kata yang lu tambahin sendiri di Kosakata bakal jadi bahan latihan di sini.</>,
-    items: ["Pola です/ます dan kalimat nominal", "Partikel は・が・を・に・で・へ・と・も", "Angka, jam, tanggal, dan counter (〜つ・〜人・〜枚)", "Kata kerja dasar: ます／ません／ました + bentuk て", "±300 kosakata harian & 30 kanji pertama"] },
+    body: <>Fondasi kalimat sehari-hari. <b>9 partikel inti</b> dan <b>6 pola kalimat</b> udah kebuka di Materi BAB 2 — kosakata harian ngumpul di Kamus.</>,
+    items: ["9 partikel inti: は・が・を・に・で・へ・と・も・の", "6 pola kalimat: です／じゃ ありません／か／あります・います", "Angka, jam, tanggal, dan counter (〜つ・〜人・〜枚)", "Kata kerja dasar: ます／ません／ました + bentuk て", "±300 kosakata harian & 30 kanji pertama"] },
   { no: "FASE 03", title: "Target tes: JFT-Basic / JLPT N5–N4", jp: "試験対策",
     body: <><b>JFT-Basic (A2)</b> dipakai buat jalur Tokutei Ginō; <b>JLPT N5–N4</b> buat banyak program kerja &amp; sekolah.</>,
     items: ["Drill soal per bagian + pembahasan", "Simulasi ujian dengan timer", "Latihan listening bertingkat", "Analisis kelemahan otomatis dari riwayat salah"] },
@@ -23,40 +24,51 @@ const PHASES: { no: string; title: string; jp: string; body: ReactNode; items?: 
 export default function KeJepang() {
   const [open, setOpen] = useState(0);
   const memorized = useStore(s => s.memorized);
-  const pct = Math.round(baseKnown(memorized) / 92 * 100);
+  const gKnownMap = useStore(s => s.grammarKnown);
+  const kanaPct = Math.round(baseKnown(memorized) / 92 * 100);
+  const gPct = Math.round(grammarKnown(gKnownMap) / 9 * 100);
   return (
     <>
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">道</span> Peta Jalan · 日本への道</p>
         <h1>Dari nol → kerja ke Jepang — ini rutenya</h1>
-        <p className="lead">Yang kebuka sekarang cuma <b>fase 1</b> — dan itu disengaja: fondasi kana yang goyah bikin semua fase setelahnya lambat. Klik tiap fase buat lihat isinya.</p>
+        <p className="lead">Fase 1 dan <b>fase 2 udah kebuka</b>. Tetap urut: fondasi kana yang goyah bikin semua fase setelahnya lambat. Klik tiap fase buat lihat isinya.</p>
       </Reveal>
       <div className="grid" style={{ gap: 12 }}>
-        {PHASES.map((p, i) => (
-          <Reveal key={p.no} delay={i * 70}>
-            <div className={`card phase ${i === 0 ? "active" : ""}`}>
-              <button className="phase-head" onClick={() => setOpen(open === i ? -1 : i)} aria-expanded={open === i}>
-                <div><p className="phase-no">{p.no}</p>
-                  {i === 0 ? <span className="chip green static" style={{ fontSize: 10 }}>AKTIF · LU DI SINI</span> : <span className="chip static" style={{ fontSize: 10 }}>MENYUSUL</span>}
-                </div>
-                <div className="phase-title"><b>{p.title}</b><span>{p.jp}</span></div>
-                <span className={`chev ${open === i ? "open" : ""}`}>▾</span>
-              </button>
-              {open === i && (
-                <div className="phase-body">
-                  <p className="muted" style={{ fontSize: 13 }}>{p.body}</p>
-                  {p.items && <ul>{p.items.map((it, ii) => <li key={ii}>{it}</li>)}</ul>}
-                  {i === 0 && (
-                    <div style={{ marginTop: 14 }}>
-                      <span className="track"><span className="fill" style={{ width: `${pct}%`, background: "linear-gradient(90deg,var(--red),var(--gold))" }} /></span>
-                      <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>{pct}% dikuasai</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </Reveal>
-        ))}
+        {PHASES.map((p, i) => {
+          const active = i <= 1;
+          const prog = i === 0 ? kanaPct : i === 1 ? gPct : 0;
+          return (
+            <Reveal key={p.no} delay={i * 70}>
+              <div className={`card phase ${active ? "active" : ""}`}>
+                <button className="phase-head" onClick={() => setOpen(open === i ? -1 : i)} aria-expanded={open === i}>
+                  <div><p className="phase-no">{p.no}</p>
+                    {active
+                      ? <span className="chip green static" style={{ fontSize: 10 }}>AKTIF{i === 1 ? " · BARU DIBUKA" : " · LU DI SINI"}</span>
+                      : <span className="chip static" style={{ fontSize: 10 }}>MENYUSUL</span>}
+                  </div>
+                  <div className="phase-title"><b>{p.title}</b><span>{p.jp}</span></div>
+                  <span className={`chev ${open === i ? "open" : ""}`}>▾</span>
+                </button>
+                {open === i && (
+                  <div className="phase-body">
+                    <p className="muted" style={{ fontSize: 13 }}>{p.body}</p>
+                    {p.items && <ul>{p.items.map((it, ii) => <li key={ii}>{it}</li>)}</ul>}
+                    {active && (
+                      <div style={{ marginTop: 14 }}>
+                        <span className="track"><span className="fill" style={{ width: `${prog}%`, background: i === 0 ? "linear-gradient(90deg,var(--red),var(--gold))" : "linear-gradient(90deg,var(--teal),var(--green))" }} /></span>
+                        <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>{prog}% dikuasai</p>
+                        <Link href={i === 0 ? "/materi?sub=1.2" : "/materi?sub=2.1"} className="btn btn-sm" style={{ marginTop: 10 }}>
+                          {i === 0 ? "Lanjut kana →" : "Buka partikel →"}
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </Reveal>
+          );
+        })}
       </div>
       <Reveal delay={120}>
         <div className="card closing seigaiha" style={{ marginTop: 20 }}>

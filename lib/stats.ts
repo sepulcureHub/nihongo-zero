@@ -1,4 +1,5 @@
 import { GROUPS, HIRA, KATA, ROWS, type Group, type Kana } from "./kana";
+import { PARTICLES } from "./grammar";
 import type { QuizRun, Data } from "./store";
 import type { Vocab } from "./vocab";
 
@@ -6,13 +7,15 @@ export const knownIn = (m: Record<string, 1>, list: { id: string }[]) => list.re
 export const baseKnown = (m: Record<string, 1>) => knownIn(m, HIRA) + knownIn(m, KATA);
 const GS: Group[] = ["h", "k", "dh", "dk", "yh", "yk"];
 export const allKanaKnown = (m: Record<string, 1>) => GS.reduce((n, g) => n + knownIn(m, GROUPS[g]), 0);
+export const grammarKnown = (m: Record<string, 1>) => knownIn(m, PARTICLES);
 export const bestPct = (runs: QuizRun[]) => runs.length ? Math.max(...runs.map(r => r.pct)) : 0;
 export const bestStreak = (runs: QuizRun[]) => runs.length ? Math.max(...runs.map(r => r.streak)) : 0;
-export function mastery(m: Record<string, 1>, vocab: Vocab[], known: Record<string, 1>, runs: QuizRun[]): number {
+export function mastery(m: Record<string, 1>, vocab: Vocab[], known: Record<string, 1>, runs: QuizRun[], grammar?: Record<string, 1>): number {
   const kana = allKanaKnown(m) / 208;
   const voc = vocab.length ? knownIn(known, vocab) / vocab.length : 0;
   const quiz = bestPct(runs) / 100;
-  return Math.round((kana * 0.6 + voc * 0.2 + quiz * 0.2) * 100);
+  const gram = grammar ? grammarKnown(grammar) / PARTICLES.length : 0;
+  return Math.round((kana * 0.5 + voc * 0.15 + gram * 0.15 + quiz * 0.2) * 100);
 }
 export const LEVELS = [
   { min: 0, lv: 1, jp: "新入生", id: "Murid Baru" }, { min: 15, lv: 2, jp: "見習い", id: "Pemagang" },
@@ -28,6 +31,7 @@ export const rowStats = (m: Record<string, 1>) => ROWS.map(r => ({
 export const pickData = (d: Data): Data => ({
   memorized: d.memorized, vocab: d.vocab, vocabKnown: d.vocabKnown,
   runs: d.runs, flashSessions: d.flashSessions, name: d.name, audio: d.audio,
-  activityLog: d.activityLog, dailyTarget: d.dailyTarget, unlockedBadges: d.unlockedBadges
+  activityLog: d.activityLog, dailyTarget: d.dailyTarget, unlockedBadges: d.unlockedBadges,
+  srs: d.srs, grammarKnown: d.grammarKnown, conversations: d.conversations, convKnown: d.convKnown
 });
 export type { Kana };

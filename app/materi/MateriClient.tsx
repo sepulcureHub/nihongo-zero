@@ -3,9 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
-import { baseKnown } from "@/lib/stats";
+import { baseKnown, grammarKnown } from "@/lib/stats";
+import { PARTICLES } from "@/lib/grammar";
 import { Reveal } from "@/components/ui";
 import { Intro, Rules } from "./sections";
+import { ParticleIntro, ParticleDetail } from "./Grammar";
+import ParticleRules from "./ParticleRules";
+import Conversations from "./Conversations";
 import KanaTable from "./KanaTable";
 import WritePractice from "./WritePractice";
 import Flashcards from "./Flashcards";
@@ -15,10 +19,15 @@ export const SUBS = [
   { id: "1.2", code: "BAB 1 · SUB 1.2", kanji: "一", title: "Tabel Kana", desc: "五十音 gojūon — klik sel buat dengar, baca mnemonik, tandai hafal." },
   { id: "1.3", code: "BAB 1 · SUB 1.3", kanji: "二", title: "Aturan Baca", desc: "Dakuten, yōon, sokuon, vokal panjang, partikel spesial, kana kembar." },
   { id: "1.4", code: "BAB 1 · SUB 1.4", kanji: "三", title: "Latihan Menulis", desc: "書き練習 — trace di kanvas, kecilin opacity, tulis dari ingatan." },
-  { id: "1.5", code: "BAB 1 · SUB 1.5", kanji: "四", title: "Flashcard", desc: "暗記カード — tebak, balik, nilai jujur. Yang belum diulang." }
+  { id: "1.5", code: "BAB 1 · SUB 1.5", kanji: "四", title: "Flashcard", desc: "暗記カード — tebak, balik, nilai jujur + jadwal tinjauan Leitner." },
+  { id: "2.1", code: "BAB 2 · SUB 2.1", kanji: "文", title: "Pengantar Partikel", desc: "Peta besar 9 partikel + 6 pola kalimat. Tanpa contoh kalimat." },
+  ...PARTICLES.map(p => ({ id: p.sub, code: `BAB 2 · SUB ${p.sub}`, kanji: p.jp, title: `${p.jp} — ${p.name}`, desc: p.role })),
+  { id: "2.11", code: "BAB 2 · SUB 2.11", kanji: "語", title: "Kalimat Percakapan", desc: "会話文 — semua contoh kalimat, bisa ditambah & diedit sendiri." },
+  { id: "2.12", code: "BAB 2 · SUB 2.12", kanji: "則", title: "Aturan Pemakaian", desc: "助詞の規則 — syarat pakai, kombinasi, urutan blok, prosedur menyusun kalimat." }
 ];
 export const CHAPTERS = [
-  { id: "bab1", label: "BAB 1", title: "Hiragana & Katakana", jp: "仮名", ids: ["1.1", "1.2", "1.3", "1.4", "1.5"] }
+  { id: "bab1", label: "BAB 1", title: "Hiragana & Katakana", jp: "仮名", ids: ["1.1", "1.2", "1.3", "1.4", "1.5"] },
+  { id: "bab2", label: "BAB 2", title: "Tata Bahasa Dasar", jp: "文法", ids: ["2.1", ...PARTICLES.map(p => p.sub), "2.11", "2.12"] }
 ];
 export default function MateriClient() {
   const sp = useSearchParams();
@@ -26,20 +35,23 @@ export default function MateriClient() {
   const sub = SUBS.some(s => s.id === subRaw) ? subRaw : "1.1";
   const idx = SUBS.findIndex(s => s.id === sub);
   const memorized = useStore(s => s.memorized);
+  const gKnownMap = useStore(s => s.grammarKnown);
   const known = baseKnown(memorized);
-  const [dropOpen, setDropOpen] = useState(false);
-  const dropRef = useRef<HTMLDivElement>(null);
+  const gKnown = grammarKnown(gKnownMap);
+  const [openBab, setOpenBab] = useState<string | null>(null);
+  const navRef = useRef<HTMLElement>(null);
   const active = SUBS[idx];
-  const bab = CHAPTERS[0];
+  const activeBab = CHAPTERS.find(c => c.ids.includes(sub)) ?? CHAPTERS[0];
+  const particle = PARTICLES.find(p => p.sub === sub);
 
   useEffect(() => {
-    const onDoc = (e: MouseEvent) => { if (dropRef.current && !dropRef.current.contains(e.target as Node)) setDropOpen(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDropOpen(false); };
+    const onDoc = (e: MouseEvent) => { if (navRef.current && !navRef.current.contains(e.target as Node)) setOpenBab(null); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenBab(null); };
     document.addEventListener("mousedown", onDoc);
     window.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDoc); window.removeEventListener("keydown", onKey); };
   }, []);
-  useEffect(() => { setDropOpen(false); }, [sub]);
+  useEffect(() => { setOpenBab(null); }, [sub]);
 
   return (
     <>
@@ -47,37 +59,47 @@ export default function MateriClient() {
         <p className="eyebrow"><span className="kanji-badge">材</span> Materi · 章と節 — Bab &amp; Sub-bab</p>
         <h1>Materi — kurikulum Bab &amp; Sub-bab</h1>
         <div className="head-row">
-          <span className="chip static">BAB 1 · Hiragana &amp; Katakana</span>
-          <span className="chip static">1 bab · 5 sub-bab</span>
-          <span className="chip gold static">Progres <b>{known}/92</b></span>
+          <span className="chip static">2 bab · {SUBS.length} sub-bab</span>
+          <span className="chip gold static">Kana <b>{known}/92</b></span>
+          <span className="chip green static">Partikel <b>{gKnown}/9</b></span>
+          <span className="chip blue static">{activeBab.label} · {active.title}</span>
         </div>
+        <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>Halaman ini murni materi. Semua ujian, drill, dan kuis ada di <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>halaman Latihan →</Link></p>
       </Reveal>
 
-      <nav className="chapter-nav" aria-label="Navigasi bab dan sub-bab">
-        <div className="chap-drop" ref={dropRef}>
-          <button className="chap-btn" onClick={() => setDropOpen(o => !o)} aria-expanded={dropOpen} aria-haspopup="true">
-            <span className="kanji-badge">{active.kanji}</span>
-            <span className="chap-btn-t">
-              <small>{bab.label} · {bab.title} · <i className="jp" style={{ fontStyle: "normal" }}>{bab.jp}</i></small>
-              <b>{active.title}</b>
-            </span>
-            <span className={`chev ${dropOpen ? "open" : ""}`}>▾</span>
-          </button>
-          <div className={`drop-body ${dropOpen ? "open" : ""}`} role="menu" aria-label="Daftar sub-bab">
-            <div className="drop-panel">
-              {bab.ids.map(id => {
-                const s = SUBS.find(x => x.id === id)!;
-                return (
-                  <Link key={id} href={`/materi?sub=${id}`} role="menuitem" className={`chap ${sub === id ? "on" : ""}`}>
-                    <span className="chap-kanji">{s.kanji}</span>
-                    <span className="chap-t"><small>{s.code}</small><b>{s.title}</b><span>{s.desc}</span></span>
-                    {sub === id && <span className="chap-check">✓</span>}
-                  </Link>
-                );
-              })}
+      <nav className="chapter-nav" aria-label="Navigasi bab dan sub-bab" ref={navRef}>
+        {CHAPTERS.map(bab => {
+          const isActiveBab = bab.id === activeBab.id;
+          const open = openBab === bab.id;
+          const shown = isActiveBab ? active : SUBS.find(s => s.id === bab.ids[0])!;
+          return (
+            <div className="chap-drop" key={bab.id}>
+              <button className={`chap-btn ${isActiveBab ? "active" : ""}`} onClick={() => setOpenBab(open ? null : bab.id)}
+                aria-expanded={open} aria-haspopup="true">
+                <span className="kanji-badge">{shown.kanji}</span>
+                <span className="chap-btn-t">
+                  <small>{bab.label} · {bab.title} · <i className="jp" style={{ fontStyle: "normal" }}>{bab.jp}</i></small>
+                  <b>{isActiveBab ? active.title : `${bab.ids.length} sub-bab`}</b>
+                </span>
+                <span className={`chev ${open ? "open" : ""}`}>▾</span>
+              </button>
+              <div className={`drop-body ${open ? "open" : ""}`} role="menu" aria-label={`Daftar sub-bab ${bab.label}`}>
+                <div className="drop-panel">
+                  {bab.ids.map(id => {
+                    const s = SUBS.find(x => x.id === id)!;
+                    return (
+                      <Link key={id} href={`/materi?sub=${id}`} role="menuitem" className={`chap ${sub === id ? "on" : ""}`}>
+                        <span className="chap-kanji">{s.kanji}</span>
+                        <span className="chap-t"><small>{s.code}</small><b>{s.title}</b><span>{s.desc}</span></span>
+                        {sub === id && <span className="chap-check">✓</span>}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          );
+        })}
         <div className="chap-side">
           <Link href="/kamus" className="chip">辞 Kamus →</Link>
         </div>
@@ -88,13 +110,17 @@ export default function MateriClient() {
         {sub === "1.2" && <KanaTable initialRow={sp.get("row")} initialScript={sp.get("script")} />}
         {sub === "1.3" && <Rules />}
         {sub === "1.4" && <WritePractice />}
-        {sub === "1.5" && <Flashcards />}
-        <div className="sub-nav">
-          {idx > 0
-            ? <Link className="btn" href={`/materi?sub=${SUBS[idx - 1].id}`}>← Sebelumnya</Link>
-            : <span />}
-          {idx < SUBS.length - 1 && <Link className="btn btn-primary" href={`/materi?sub=${SUBS[idx + 1].id}`}>Berikutnya →</Link>}
-        </div>
+        {sub === "1.5" && <Flashcards initialDeck={sp.get("deck")} />}
+        {sub === "2.1" && <ParticleIntro />}
+        {particle && <ParticleDetail pid={particle.id} />}
+        {sub === "2.11" && <Conversations q={sp.get("q") ?? ""} pid={sp.get("pid") ?? "all"} />}
+        {sub === "2.12" && <ParticleRules />}
+        {!particle && (
+          <div className="sub-nav">
+            {idx > 0 ? <Link className="btn" href={`/materi?sub=${SUBS[idx - 1].id}`}>← Sebelumnya</Link> : <span />}
+            {idx < SUBS.length - 1 && <Link className="btn btn-primary" href={`/materi?sub=${SUBS[idx + 1].id}`}>Berikutnya →</Link>}
+          </div>
+        )}
       </section>
     </>
   );

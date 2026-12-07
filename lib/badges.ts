@@ -2,7 +2,8 @@ export interface BadgeCtx {
   hiraKnown: number; kataKnown: number; baseKanaKnown: number; allKanaKnown: number;
   vocabTotal: number; vocabKnown: number; customVocab: number;
   quizRuns: number; bestQuizPct: number; flashSessions: number;
-  streak: number; totalActions: number;
+  streak: number; totalActions: number; srsTotal: number; srsMature: number;
+  grammarKnown: number;
 }
 export interface Badge {
   id: string; name: string; jp: string; icon: string; desc: string;
@@ -23,5 +24,11 @@ export const BADGES: Badge[] = [
   { id: "flash-5", name: "Penghafal", jp: "暗記者", icon: "🃏", desc: "Selesain 5 sesi flashcard.", condition: c => c.flashSessions >= 5 },
   { id: "streak-3", name: "Konsisten", jp: "継続", icon: "🔥", desc: "Streak belajar 3 hari.", condition: c => c.streak >= 3 },
   { id: "streak-7", name: "Seminggu Penuh", jp: "一週間", icon: "⛩️", desc: "Streak belajar 7 hari.", condition: c => c.streak >= 7 },
-  { id: "actions-100", name: "Pejuang", jp: "戦士", icon: "⚔️", desc: "100 aksi belajar total.", condition: c => c.totalActions >= 100 }
+  { id: "actions-100", name: "Pejuang", jp: "戦士", icon: "⚔️", desc: "100 aksi belajar total.", condition: c => c.totalActions >= 100 },
+  { id: "srs-20", name: "Jadwal Memori", jp: "記憶計画", icon: "🗓️", desc: "20 kartu masuk sistem tinjauan.", condition: c => c.srsTotal >= 20 },
+  { id: "srs-mature-25", name: "Memori Kuat", jp: "強固", icon: "🧠", desc: "25 kartu naik ke kotak 4 atau 5.", condition: c => c.srsMature >= 25 },
+  { id: "srs-box5-10", name: "Ingatan Permanen", jp: "長期記憶", icon: "⏳", desc: "10 kartu tembus kotak 5 (30 hari).", condition: c => c.srsMature >= 10 && c.srsTotal >= 10 },
+  { id: "first-particle", name: "Lem Kalimat", jp: "助詞入門", icon: "🧩", desc: "Pahami partikel pertama lu.", condition: c => c.grammarKnown >= 1 },
+  { id: "phase2-open", name: "Fase 2 Dibuka", jp: "第二章", icon: "🚪", desc: "46 kana hafal + mulai partikel.", condition: c => c.baseKanaKnown >= 46 && c.grammarKnown >= 1 },
+  { id: "particles-9", name: "9 Partikel Inti", jp: "助詞皆伝", icon: "🔗", desc: "Pahami semua 9 partikel inti.", condition: c => c.grammarKnown >= 9 }
 ];

@@ -1,56 +1,94 @@
 "use client";
-import { useEffect, useState } from "react";
-import { HIRA, KATA, shuffle } from "@/lib/kana";
-import { useStore, useUI } from "@/lib/store";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { HIRA, KATA, ALL_KANA, shuffle, type Kana } from "@/lib/kana";
+import { PARTICLES, PARTICLE_MAP } from "@/lib/grammar";
+import { useStore, useUI, type LearnKind } from "@/lib/store";
+import { srsDue, srsNext, SRS_BOX_META, SRS_INTERVALS } from "@/lib/srs";
 import { speak, blip } from "@/lib/audio";
 import { Reveal } from "@/components/ui";
 
-type DeckId = "h" | "k" | "mix" | "vocab";
+type DeckId = "review" | "h" | "k" | "mix" | "vocab" | "grammar";
 interface FCard {
-  id: string; front: string; romaji: string; detail: string; isVocab: boolean;
-  word?: string; wordRomaji?: string; wordMeaning?: string;
+  id: string; front: string; romaji: string; detail: string; kind: LearnKind;
+  word?: string; wordRomaji?: string; wordMeaning?: string; box?: number;
 }
-const DECKS: { id: DeckId; label: string; jp: string; n: number }[] = [
-  { id: "h", label: "Hiragana", jp: "ひらがな", n: 46 },
-  { id: "k", label: "Katakana", jp: "カタカナ", n: 46 },
-  { id: "mix", label: "Campur", jp: "混合", n: 92 },
-  { id: "vocab", label: "Kosakata", jp: "語", n: 0 }
+const KANA_MAP: Record<string, Kana> = Object.fromEntries(ALL_KANA.map(k => [k.id, k]));
+const kanaCard = (k: Kana): FCard => ({
+  id: k.id, front: k.jp, romaji: k.romaji, detail: k.mnemonic, kind: "kana",
+  word: k.word, wordRomaji: k.wordRomaji, wordMeaning: k.wordMeaning
+});
+const DECKS: { id: DeckId; label: string; jp: string; desc: string }[] = [
+  { id: "review", label: "Tinjauan Hari Ini", jp: "復習", desc: "Kartu jatuh tempo — jadwal otomatis" },
+  { id: "h", label: "Hiragana", jp: "ひらがな", desc: "46 kana dasar" },
+  { id: "k", label: "Katakana", jp: "カタカナ", desc: "46 kana dasar" },
+  { id: "mix", label: "Campur", jp: "混合", desc: "92 kana dasar" },
+  { id: "vocab", label: "Kosakata", jp: "語", desc: "Semua kata di Kamus" },
+  { id: "grammar", label: "Partikel", jp: "助詞", desc: "9 partikel inti + aturannya" }
 ];
-export default function Flashcards() {
+const fmtDay = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
+
+export default function Flashcards({ initialDeck }: { initialDeck?: string | null }) {
   const vocab = useStore(s => s.vocab);
+  const srs = useStore(s => s.srs);
   const addFlash = useStore(s => s.addFlash);
   const flashSessions = useStore(s => s.flashSessions);
+  const markLearned = useStore(s => s.markLearned);
+  const srsGrade = useStore(s => s.srsGrade);
   const [scope, setScope] = useState<DeckId>("h");
   const [phase, setPhase] = useState<"setup" | "run" | "done">("setup");
   const [queue, setQueue] = useState<FCard[]>([]);
   const [flip, setFlip] = useState(false);
   const [done, setDone] = useState(0);
   const [again, setAgain] = useState(0);
+  const autoRef = useRef(false);
+
+  const dueIds = useMemo(() => srsDue(srs), [srs]);
+  const reviewCards = useMemo<FCard[]>(() => {
+    const out: FCard[] = [];
+    for (const id of dueIds) {
+      const box = srs[id].box;
+      const k = KANA_MAP[id];
+      if (k) { out.push({ ...kanaCard(k), box }); continue; }
+      const p = PARTICLE_MAP[id];
+      if (p) { out.push({ id: p.id, front: p.jp, romaji: p.romaji, detail: p.rule, kind: "grammar", box }); continue; }
+      const v = vocab.find(x => x.id === id);
+      if (v) out.push({ id: v.id, front: v.jp, romaji: v.romaji, detail: v.arti, kind: "vocab", box });
+    }
+    return out;
+  }, [dueIds, vocab, srs]);
+  const nextDue = useMemo(() => srsNext(srs), [srs]);
+  const countOf = (id: DeckId) =>
+    id === "review" ? reviewCards.length : id === "vocab" ? vocab.length : id === "grammar" ? PARTICLES.length : id === "mix" ? 92 : 46;
 
   const start = (sc: DeckId) => {
-    setScope(sc);
-    let cards: FCard[];
-    if (sc === "vocab") {
-      cards = vocab.map(v => ({ id: v.id, front: v.jp, romaji: v.romaji, detail: v.arti, isVocab: true }));
-    } else {
-      const ks = sc === "h" ? HIRA : sc === "k" ? KATA : [...HIRA, ...KATA];
-      cards = ks.map(k => ({ id: k.id, front: k.jp, romaji: k.romaji, detail: k.mnemonic, isVocab: false, word: k.word, wordRomaji: k.wordRomaji, wordMeaning: k.wordMeaning }));
-    }
-    setQueue(shuffle(cards)); setFlip(false); setDone(0); setAgain(0); setPhase("run");
+    const cards = sc === "review" ? reviewCards
+      : sc === "vocab" ? shuffle(vocab.map(v => ({ id: v.id, front: v.jp, romaji: v.romaji, detail: v.arti, kind: "vocab" as LearnKind })))
+      : sc === "grammar" ? shuffle(PARTICLES.map(p => ({ id: p.id, front: p.jp, romaji: p.romaji, detail: `${p.name} — ${p.rule}`, kind: "grammar" as LearnKind })))
+      : shuffle((sc === "h" ? HIRA : sc === "k" ? KATA : [...HIRA, ...KATA]).map(kanaCard));
+    if (!cards.length) return;
+    setScope(sc); setQueue(cards); setFlip(false); setDone(0); setAgain(0); setPhase("run");
   };
   const rate = (hafal: boolean) => {
     if (phase !== "run" || !flip || !queue.length) return;
     const cur = queue[0];
     let next: FCard[];
     if (hafal) {
-      const st = useStore.getState();
-      if (cur.isVocab) { if (!st.vocabKnown[cur.id]) st.toggleVocab(cur.id); }
-      else { if (!st.memorized[cur.id]) st.toggleKana(cur.id); }
+      markLearned(cur.id, cur.kind);
       blip(true); setDone(d => d + 1); next = queue.slice(1);
-    } else { setAgain(a => a + 1); next = [...queue.slice(1), cur]; }
+    } else {
+      if (useStore.getState().srs[cur.id]) srsGrade(cur.id, false);
+      setAgain(a => a + 1); next = [...queue.slice(1), cur];
+    }
     setFlip(false); setQueue(next);
     if (!next.length) { addFlash(done + 1); setPhase("done"); }
   };
+
+  useEffect(() => {
+    if (autoRef.current || initialDeck !== "review" || phase !== "setup" || !reviewCards.length) return;
+    autoRef.current = true;
+    setScope("review"); setQueue(reviewCards); setFlip(false); setDone(0); setAgain(0); setPhase("run");
+  }, [initialDeck, reviewCards, phase]);
+
   useEffect(() => {
     if (phase !== "run") return;
     const onKey = (e: KeyboardEvent) => {
@@ -66,25 +104,36 @@ export default function Flashcards() {
 
   const cur = queue[0];
   const total = done + queue.length;
+  const meta = cur?.box ? SRS_BOX_META[cur.box - 1] : null;
   return (
     <Reveal>
       <div className="sec-head"><span className="kanji-badge">四</span>
-        <div><h2>Flashcard — 暗記カード</h2><p>Tebak dalam hati, balik kartu, nilai jujur. Yang &quot;belum&quot; diulang sampai hafal. Keyboard: <kbd>Spasi</kbd> balik, <kbd>←</kbd> belum, <kbd>→</kbd> hafal.</p></div>
+        <div><h2>Flashcard — 暗記カード</h2>
+          <p>Tebak dalam hati, balik kartu, nilai jujur. Yang &quot;belum&quot; diulang sampai hafal. Kartu hafal naik kotak Leitner dan dijadwal ulang otomatis. Keyboard: <kbd>Spasi</kbd> balik, <kbd>←</kbd> belum, <kbd>→</kbd> hafal.</p></div>
       </div>
 
       {phase === "setup" && (
-        <div className="deck-grid">
-          {DECKS.map(d => {
-            const n = d.id === "vocab" ? vocab.length : d.n;
-            return (
-              <button key={d.id} className="card deck-card" onClick={() => start(d.id)} disabled={n === 0}>
-                <p className="jp deck-jp">{d.jp}</p>
-                <b>{d.label}</b>
-                <p className="muted" style={{ fontSize: 12 }}>{n} kartu · mulai →</p>
-              </button>
-            );
-          })}
-        </div>
+        <>
+          <div className="deck-grid">
+            {DECKS.map(d => {
+              const n = countOf(d.id);
+              return (
+                <button key={d.id} className={`card deck-card ${d.id === "review" ? "review" : ""}`}
+                  onClick={() => start(d.id)} disabled={n === 0}>
+                  <p className="jp deck-jp">{d.jp}</p>
+                  <b>{d.label}</b>
+                  <p className="muted" style={{ fontSize: 11 }}>{d.desc}</p>
+                  <p className={d.id === "review" && n > 0 ? "deck-n hot" : "deck-n"}>{n} kartu{n > 0 ? " · mulai →" : ""}</p>
+                </button>
+              );
+            })}
+          </div>
+          {reviewCards.length === 0 && (
+            <div className="empty" style={{ marginTop: 16 }}>
+              Nggak ada tinjauan jatuh tempo sekarang. {nextDue > 0 ? <>Jadwal berikutnya <b>{fmtDay.format(nextDue)}</b>.</> : <>Tandai kana/kata/partikel hafal dulu biar masuk jadwal.</>}
+            </div>
+          )}
+        </>
       )}
 
       {phase === "run" && cur && (
@@ -92,6 +141,7 @@ export default function Flashcards() {
           <div className="hud">
             <span>Sisa <b>{queue.length}</b></span><span>✓ Hafal <b>{done}</b></span><span>↻ Diulang <b>{again}</b></span>
             <span className="chip static">{DECKS.find(d => d.id === scope)!.label}</span>
+            {scope === "review" && <span className="chip blue static">Leitner aktif</span>}
           </div>
           <span className="track" style={{ marginBottom: 18 }}>
             <span className="fill" style={{ width: `${total ? done / total * 100 : 0}%`, background: "linear-gradient(90deg,var(--green),var(--teal))" }} />
@@ -100,33 +150,38 @@ export default function Flashcards() {
             <div className={`fc-in ${flip ? "flip" : ""}`} onClick={() => setFlip(f => !f)} role="button" aria-label="Balik kartu" tabIndex={0}
               onKeyDown={e => { if (e.key === "Enter") setFlip(f => !f); }}>
               <div className="fc-face fc-front">
+                {meta && <span className="fc-box" style={{ color: meta.color, borderColor: meta.color }}>Kotak {cur.box} · {meta.label}</span>}
                 <span className="fj">{cur.front}</span>
                 <button className="btn btn-sm" onClick={e => { e.stopPropagation(); speak(cur.front); }}>🔊 Dengar</button>
                 <p className="muted" style={{ fontSize: 11 }}>tebak dulu… <kbd>Spasi</kbd> buat balik</p>
               </div>
               <div className="fc-face fc-back">
+                {meta && <span className="fc-box" style={{ color: meta.color, borderColor: meta.color }}>Kotak {cur.box} → {Math.min(5, cur.box! + 1)} · {SRS_INTERVALS[Math.min(4, cur.box!)]} hari</span>}
                 <span className="fr">{cur.romaji}</span>
-                <p className={`fc-detail ${cur.isVocab ? "vocab" : ""}`}>{cur.detail}</p>
-                {!cur.isVocab && cur.word && (
+                <p className={`fc-detail ${cur.kind === "vocab" ? "vocab" : ""}`}>{cur.detail}</p>
+                {cur.kind === "kana" && cur.word && (
                   <p><b className="jp" style={{ color: "var(--text)", fontSize: 17 }}>{cur.word}</b> · {cur.wordRomaji} · <em style={{ color: "var(--teal)", fontStyle: "normal" }}>{cur.wordMeaning}</em></p>
                 )}
               </div>
             </div>
           </div>
           <div className="fc-btns">
-            <button className="btn" disabled={!flip} onClick={() => rate(false)} style={{ borderColor: "var(--warn)", color: "var(--warn)" }}>← Belum</button>
-            <button className="btn btn-ok" disabled={!flip} onClick={() => rate(true)}>Hafal →</button>
+            <button className="btn" disabled={!flip} onClick={() => rate(false)} style={{ borderColor: "var(--warn)", color: "var(--warn)" }}>← Belum (kotak 1)</button>
+            <button className="btn btn-ok" disabled={!flip} onClick={() => rate(true)}>Hafal → (naik kotak)</button>
           </div>
         </div>
       )}
 
       {phase === "done" && (
         <div className="card" style={{ textAlign: "center", padding: 36 }}>
-          <p style={{ fontSize: 44 }}>🎉</p>
-          <h2>Sesi kelar — semua kartu hafal!</h2>
-          <p className="muted" style={{ marginTop: 8 }}>Sesi flashcard ke-<b style={{ color: "var(--gold)" }}>{flashSessions}</b> kesimpan. {done} kartu hafal, {again}× diulang.</p>
+          <p style={{ fontSize: 44 }}>{scope === "review" ? "🗓️" : "🎉"}</p>
+          <h2>{scope === "review" ? "Tinjauan selesai — jadwal diperbarui!" : "Sesi kelar — semua kartu hafal!"}</h2>
+          <p className="muted" style={{ marginTop: 8 }}>
+            Sesi flashcard ke-<b style={{ color: "var(--gold)" }}>{flashSessions}</b> kesimpan. {done} kartu hafal, {again}× diulang.
+            {nextDue > 0 && <> Tinjauan berikutnya <b style={{ color: "var(--teal)" }}>{fmtDay.format(nextDue)}</b>.</>}
+          </p>
           <div className="cta-row" style={{ justifyContent: "center" }}>
-            <button className="btn btn-primary" onClick={() => start(scope)}>↻ Sesi baru ({DECKS.find(d => d.id === scope)!.label})</button>
+            <button className="btn btn-primary" onClick={() => start(scope)} disabled={countOf(scope) === 0}>↻ Sesi baru ({DECKS.find(d => d.id === scope)!.label})</button>
             <button className="btn" onClick={() => setPhase("setup")}>Ganti deck</button>
           </div>
         </div>
