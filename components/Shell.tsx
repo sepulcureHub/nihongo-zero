@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useStore, useUI } from "@/lib/store";
@@ -7,6 +7,8 @@ import { baseKnown } from "@/lib/stats";
 import { calcStreak } from "@/lib/dates";
 import { srsDue } from "@/lib/srs";
 import { initAudio } from "@/lib/audio";
+import { useAuth } from "./AuthProvider";
+import ThemeToggle from "./ThemeToggle";
 import { Ring } from "./ui";
 
 const NAV = [
@@ -18,13 +20,49 @@ const NAV = [
   { href: "/ke-jepang", kanji: "七", label: "Ke Jepang", jp: "日本への道" }
 ];
 const SIDE_KEY = "nihongo-zero-sidebar";
-const THEME_KEY = "nihongo-zero-theme";
+
+function UserMenu() {
+  const { user, enabled, signOut } = useAuth();
+  const name = useStore(s => s.name);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", onDoc);
+    window.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDoc); window.removeEventListener("keydown", onKey); };
+  }, []);
+  if (!enabled) return null;
+  const initial = (name || user?.email || "零").trim().charAt(0).toUpperCase();
+  return (
+    <div className="user-menu" ref={ref}>
+      <button className="user-btn" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-haspopup="true" title={user?.email ?? "Akun"}>
+        <span className="user-av">{initial}</span>
+        <span className={`chev ${open ? "open" : ""}`}>▾</span>
+      </button>
+      {open && (
+        <div className="user-pop card" role="menu">
+          <p className="mini-label">Akun masuk</p>
+          <b className="user-name">{name}</b>
+          <p className="user-mail">{user?.email ?? "mode lokal"}</p>
+          <Link href="/progres" className="btn btn-sm btn-block" onClick={() => setOpen(false)} role="menuitem">✎ Ganti nama di Progres</Link>
+          <button className="btn btn-sm btn-danger btn-block" style={{ marginTop: 8 }} role="menuitem" disabled={busy}
+            onClick={() => { setBusy(true); void signOut(); }}>
+            {busy ? "Keluar…" : "⏻ Keluar"}
+          </button>
+          <p className="user-note">Progres disimpan per akun di browser ini. Unduh cadangan sebelum pindah device.</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Shell() {
   const path = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [sideOpen, setSideOpen] = useState(true);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const memorized = useStore(s => s.memorized);
   const activityLog = useStore(s => s.activityLog);
   const srs = useStore(s => s.srs);
@@ -48,8 +86,11 @@ export default function Shell() {
       if (sv === "1") open = true; else if (sv === "0") open = false;
     } catch { /* private mode */ }
     setSideOpen(open);
-    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-    return () => { cleanup(); window.removeEventListener("scroll", onScroll); };
+    return () => {
+      cleanup();
+      window.removeEventListener("scroll", onScroll);
+      document.body.classList.remove("side-closed", "side-open");
+    };
   }, []);
 
   useEffect(() => {
@@ -60,12 +101,6 @@ export default function Shell() {
   const toggleSide = () => setSideOpen(o => {
     try { localStorage.setItem(SIDE_KEY, o ? "0" : "1"); } catch { /* skip */ }
     return !o;
-  });
-  const toggleTheme = () => setTheme(t => {
-    const n = t === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = n;
-    try { localStorage.setItem(THEME_KEY, n); } catch { /* skip */ }
-    return n;
   });
   const navClick = () => { if (window.innerWidth < 1024) setSideOpen(false); };
 
@@ -80,8 +115,8 @@ export default function Shell() {
           <span className="seal">零</span>
           <span className="brand-t"><b>NIHONGO ZERO</b><small>日本語・ゼロから</small></span>
         </Link>
-        <button className="searchbtn" onClick={() => setPalette(true)} aria-label="Cari kana, kata, halaman">
-          <span>🔍</span><span className="searchtxt">Cari kana, kata, halaman…</span><kbd>Ctrl K</kbd>
+        <button className="searchbtn" onClick={() => setPalette(true)} aria-label="Cari kana, kata, kalimat, halaman">
+          <span>🔍</span><span className="searchtxt">Cari kana, kata, kalimat, halaman…</span><kbd>Ctrl K</kbd>
         </button>
         <div className="top-right">
           <Link href="/materi?sub=1.5&deck=review" className={`pill due-pill ${due > 0 ? "hot" : ""}`}
@@ -89,14 +124,13 @@ export default function Shell() {
             🗓<b>{due}</b>
           </Link>
           <span className="pill streak-pill" title="Streak belajar harian">🔥<b>{streak}</b></span>
-          <button className="pillbtn" onClick={toggleTheme} title="Ganti tema" aria-label="Ganti tema">
-            {theme === "light" ? <>☀️<span>Terang</span></> : <>🌙<span>Gelap</span></>}
-          </button>
+          <ThemeToggle />
           <Link href="/progres" className="pill" title="Lihat progres"><b>{known}/92</b><span>kana</span></Link>
           <button className={`pillbtn ${audio ? "on" : ""}`} onClick={() => setAudio(!audio)} aria-pressed={audio}
             title={audio ? "Matikan semua suara" : "Nyalakan suara"}>
             {audio ? "🔊" : "🔇"} <span>{audio ? "ON" : "OFF"}</span>
           </button>
+          <UserMenu />
         </div>
       </header>
 
@@ -138,7 +172,7 @@ export default function Shell() {
 export function SiteFooter() {
   return (
     <footer className="footer">
-      <p>Audio: Web Speech API bawaan browser · Progres &amp; kata buatan lu: localStorage browser ini · Romaji: sistem Hepburn ·
+      <p>Audio: Web Speech API bawaan browser · Akun: Supabase Auth · Progres belajar: localStorage browser ini, dipisah per akun · Romaji: sistem Hepburn ·
         Dibangun buat pemula Indonesia yang mau kerja ke Jepang — <b className="no-purple">nol ungu</b>.</p>
       <button className="btn btn-ghost" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑ Balik ke awal</button>
     </footer>

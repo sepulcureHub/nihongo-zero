@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import Shell, { SiteFooter } from "@/components/Shell";
-import CommandPalette from "@/components/CommandPalette";
-import KanaModal from "@/components/KanaModal";
+import AuthProvider from "@/components/AuthProvider";
+import AppFrame from "@/components/AppFrame";
 import Toasts from "@/components/Toasts";
 
 export const metadata: Metadata = {
   title: "NIHONGO ZERO — Belajar Bahasa Jepang dari Nol",
-  description: "Dari nol banget sampai siap kerja ke Jepang. Fase 1: 208 kana lewat dengar, tulis, flashcard, dan kuis. Fase 2: 9 partikel inti + 6 pola kalimat. Dilengkapi SRS Leitner, streak harian, dan achievement."
+  description: "Dari nol banget sampai siap kerja ke Jepang. Fase 1: 208 kana lewat dengar, tulis, flashcard, dan kuis. Fase 2: 9 partikel inti + aturan pemakaian + kalimat percakapan. Dilengkapi SRS Leitner, streak harian, dan achievement."
 };
 export const viewport: Viewport = { themeColor: "#f4efe4", width: "device-width", initialScale: 1 };
 
@@ -30,11 +29,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className="bg-aurora" aria-hidden><i /><i /><i /></div>
         <div className="bg-grain" aria-hidden />
-        <Shell />
-        <main className="main"><div className="wrap">{children}</div></main>
-        <SiteFooter />
-        <CommandPalette />
-        <KanaModal />
+        <AuthProvider>
+          <AppFrame>{children}</AppFrame>
+        </AuthProvider>
         <Toasts />
       </body>
     </html>
