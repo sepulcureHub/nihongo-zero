@@ -1,0 +1,150 @@
+"use client";
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { useStore, useUI, snapshot, type Data } from "@/lib/store";
+import { knownIn, baseKnown, mastery, levelOf, bestPct, bestStreak } from "@/lib/stats";
+import { Reveal, Ring, useLockBody } from "@/components/ui";
+import { AreaChart, RingsChart, KanaHeatmap } from "@/components/Charts";
+
+const fmt = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+export default function Progres() {
+  const s = useStore();
+  const toast = useUI(x => x.toast);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [nameDraft, setNameDraft] = useState(s.name);
+  useLockBody(confirm);
+
+  const base = baseKnown(s.memorized);
+  const pct = mastery(s.memorized, s.vocab, s.vocabKnown, s.runs);
+  const lv = levelOf(pct);
+  const custom = s.vocab.filter(v => v.custom).length;
+  const vKnown = knownIn(s.vocabKnown, s.vocab);
+
+  const download = () => {
+    const blob = new Blob([JSON.stringify({ app: "nihongo-zero", version: 1, exportedAt: new Date().toISOString(), ...snapshot() }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `nihongo-zero-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    URL.revokeObjectURL(url);
+    toast("Cadangan diunduh ✓");
+  };
+  const restore = async (f: File) => {
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d || typeof d !== "object" || typeof d.memorized !== "object" || !Array.isArray(d.vocab)) throw new Error();
+      s.restoreAll(d as Data);
+      toast("Cadangan dipulihkan ✓");
+    } catch { toast("File cadangan nggak valid ✗"); }
+  };
+  const doReset = () => {
+    const snap = snapshot();
+    s.resetAll(); setConfirm(false);
+    toast("Semua progres dihapus.", () => { useStore.getState().restoreAll(snap); });
+  };
+  const saveName = () => { s.setName(nameDraft.trim() || "Pembelajar"); setEditing(false); };
+
+  return (
+    <>
+      <Reveal className="page-head">
+        <p className="eyebrow"><span className="kanji-badge">録</span> Progres · ダッシュボード</p>
+        <h1>Progres lu — semua angka jadi grafik</h1>
+        <p className="lead">Semua variabel di sistem ini — kana, dakuten/yōon, kosakata, skor kuis, sesi flashcard — divisualkan di bawah biar lu bisa lihat <b>di mana lu kuat dan di mana harus digenjot</b>. Nama profil bisa lu ganti sendiri.</p>
+        <div className="head-row">
+          <button className="btn" onClick={download}>⇩ Unduh cadangan</button>
+          <button className="btn" onClick={() => fileRef.current?.click()}>⇧ Pulihkan</button>
+          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void restore(f); e.target.value = ""; }} />
+        </div>
+      </Reveal>
+
+      <Reveal delay={60}>
+        <div className="card profile">
+          <span className="avatar jp">あ</span>
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <div className="name-row">
+              <span className="lv-badge">Lv {lv.lv}</span>
+              {editing
+                ? <input className="inp" style={{ maxWidth: 220 }} value={nameDraft} autoFocus onChange={e => setNameDraft(e.target.value)}
+                    onBlur={saveName} onKeyDown={e => { if (e.key === "Enter") saveName(); if (e.key === "Escape") setEditing(false); }} aria-label="Nama profil" />
+                : <><b>{s.name}</b><button className="icon-btn" onClick={() => { setNameDraft(s.name); setEditing(true); }} aria-label="Ganti nama">✎</button></>}
+            </div>
+            <p className="muted" style={{ fontSize: 13 }}>{lv.id} · <span className="jp">{lv.jp}</span> · TINGKAT {lv.lv}</p>
+            <p className="mini-label" style={{ marginTop: 12 }}>Penguasaan keseluruhan</p>
+          </div>
+          <Ring pct={pct} size={104} stroke={10} color="var(--gold)" />
+        </div>
+      </Reveal>
+
+      <div className="grid g4" style={{ marginTop: 20 }}>
+        <Reveal delay={0}><div className="card stat"><b>{base}/92</b><span>Kana Dasar</span></div></Reveal>
+        <Reveal delay={60}><div className="card stat"><b>{vKnown}/{s.vocab.length}</b><span>Kosakata</span></div></Reveal>
+        <Reveal delay={120}><div className="card stat"><b>{bestPct(s.runs)}%</b><span>Rekor Kuis</span></div></Reveal>
+        <Reveal delay={180}><div className="card stat"><b>{s.flashSessions}</b><span>Sesi Flash</span></div></Reveal>
+      </div>
+
+      <Reveal><div style={{ marginTop: 20 }}><RingsChart /></div></Reveal>
+
+      <Reveal><div style={{ marginTop: 20 }}><KanaHeatmap /></div></Reveal>
+
+      <div className="grid g2" style={{ marginTop: 20 }}>
+        <Reveal><div className="card">
+          <p className="mini-label">Kosakata</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 12 }}>
+            <Ring pct={s.vocab.length ? Math.round(vKnown / s.vocab.length * 100) : 0} size={96} stroke={9} color="var(--teal)" />
+            <div>
+              <p style={{ fontSize: 13 }}>Kata dihafal <b style={{ color: "var(--teal)" }}>{vKnown}/{s.vocab.length}</b></p>
+              <p style={{ fontSize: 13 }} className="muted">Kata buatan lu <b style={{ color: "var(--gold)" }}>{custom}</b></p>
+              <Link href="/kamus" className="btn btn-sm" style={{ marginTop: 10 }}>Buka Kamus →</Link>
+            </div>
+          </div>
+        </div></Reveal>
+        <Reveal delay={80}><div className="card">
+          <p className="mini-label">Riwayat Skor Latihan</p>
+          {s.runs.length
+            ? <AreaChart runs={s.runs} />
+            : <div className="empty">Belum ada riwayat. <Link href="/latihan">Main Latihan dulu →</Link></div>}
+        </div></Reveal>
+      </div>
+
+      <div className="grid g3" style={{ marginTop: 20 }}>
+        {[["🏅", `${bestPct(s.runs)}%`, "Skor Terbaik"], ["🎯", `${s.runs.length}×`, "Latihan Dimainkan"], ["🔥", `${bestStreak(s.runs)}`, "Streak Terbaik"],
+          ["🎴", `${s.flashSessions}`, "Sesi Flashcard"], ["✍️", `${custom}`, "Kata Buatan"], ["📚", `${s.vocab.length}`, "Total Kata"]].map(([e, v, l], i) => (
+          <Reveal key={l} delay={i * 50}><div className="card stat"><b>{e} {v}</b><span>{l}</span></div></Reveal>
+        ))}
+      </div>
+
+      <Reveal><div className="card" style={{ marginTop: 20 }}>
+        <p className="mini-label">Riwayat sesi terakhir</p>
+        {s.runs.length === 0 && <div className="empty">Belum ada sesi — semua grafik nunggu lu main.</div>}
+        {[...s.runs].slice(-6).reverse().map(r => (
+          <div key={r.at} className="sess">
+            <span className="when">{fmt.format(r.at)}</span>
+            <span className="chip static" style={{ fontSize: 11 }}>{r.mode}</span>
+            <b style={{ color: r.pct >= 90 ? "var(--green)" : r.pct >= 60 ? "var(--gold)" : "var(--red)" }}>{r.pct}%</b>
+            <span>🔥 {r.streak}</span>
+          </div>
+        ))}
+      </div></Reveal>
+
+      <Reveal><div className="card danger" style={{ marginTop: 20 }}>
+        <p className="mini-label" style={{ color: "var(--danger)" }}>Zona berbahaya</p>
+        <p className="muted" style={{ fontSize: 13 }}>Hapus semua progres: kana hafal, kata hafal, <b>kata buatan lu</b>, skor latihan, streak, dan riwayat. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
+        <button className="btn btn-danger" style={{ marginTop: 12 }} onClick={() => setConfirm(true)}>Hapus semua progres</button>
+      </div></Reveal>
+
+      {confirm && (
+        <div className="scrim" onClick={() => setConfirm(false)}>
+          <div className="modal card" role="alertdialog" aria-modal="true" aria-label="Konfirmasi hapus" onClick={e => e.stopPropagation()}>
+            <div className="modal-head"><span className="kanji-badge" style={{ background: "linear-gradient(135deg,var(--red),var(--red-deep))", color: "#fff" }}>危</span><b>Yakin hapus semua progres?</b></div>
+            <p className="muted" style={{ fontSize: 13 }}>Kana hafal, kata hafal, <b>kata buatan lu</b>, skor latihan, streak, dan riwayat — semua balik ke nol. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
+            <div className="cta-row">
+              <button className="btn" onClick={() => setConfirm(false)}>Batal</button>
+              <button className="btn btn-danger" onClick={doReset}>Ya, hapus semua</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
