@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AuthCard from "@/components/AuthCard";
-import { getSupabase } from "@/lib/supabase/client";
-import { supabaseEnabled } from "@/lib/supabase/env";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { supabaseStatus, STATUS_MESSAGE } from "@/lib/supabase/env";
 import { useAuth } from "@/components/AuthProvider";
 import { scopeToUser } from "@/lib/userScope";
 import { useStore } from "@/lib/store";
@@ -30,7 +30,7 @@ export default function RegisterPage() {
   const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState<null | { title: string; body: string; action?: string }>(null);
   const [sent, setSent] = useState(false);
 
   const sc = useMemo(() => strength(password), [password]);
@@ -38,13 +38,24 @@ export default function RegisterPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErr("");
+    setErr(null);
+    if (!isSupabaseConfigured()) {
+      setErr({
+        title: !supabaseStatus.ok ? STATUS_MESSAGE[supabaseStatus.reason].title : "Supabase belum diset",
+        body: !supabaseStatus.ok ? STATUS_MESSAGE[supabaseStatus.reason].body : "Isi .env.local dulu, lalu restart dev server.",
+        action: "Stop dev server, cek .env.local, lalu jalankan ulang npm run dev."
+      });
+      return;
+    }
     const sb = getSupabase();
-    if (!sb) { setErr("Supabase belum diset. Isi .env.local dulu."); return; }
-    if (!nama.trim()) { setErr("Nama panggilan wajib diisi."); return; }
-    if (!email.trim()) { setErr("Email wajib diisi."); return; }
-    if (password.length < 6) { setErr("Password minimal 6 karakter."); return; }
-    if (password !== confirm) { setErr("Konfirmasi password nggak sama."); return; }
+    if (!sb) {
+      setErr({ title: "Supabase belum diset", body: "Isi .env.local dulu." });
+      return;
+    }
+    if (!nama.trim()) { setErr({ title: "Nama panggilan wajib diisi", body: "Buat nampilin nama lu di profil." }); return; }
+    if (!email.trim()) { setErr({ title: "Email wajib diisi", body: "Pakai email aktif — link verifikasi bakal dikirim ke sini." }); return; }
+    if (password.length < 6) { setErr({ title: "Password minimal 6 karakter", body: "Pakai huruf + angka biar lebih kuat." }); return; }
+    if (password !== confirm) { setErr({ title: "Konfirmasi password nggak sama", body: "Ketik ulang password yang sama persis." }); return; }
     setBusy(true);
     const { data, error } = await sb.auth.signUp({
       email: email.trim(),
@@ -57,11 +68,14 @@ export default function RegisterPage() {
     if (error) {
       setBusy(false);
       const m = error.message.toLowerCase();
-      setErr(m.includes("registered") || m.includes("exists")
-        ? "Email ini sudah terdaftar. Coba masuk, atau pakai 'Lupa password'."
-        : m.includes("password")
-          ? "Password ditolak Supabase. Pakai minimal 6 karakter dan campur huruf/angka."
-          : "Pendaftaran gagal. Cek koneksi dan format email, terus coba lagi.");
+      setErr({
+        title: "Pendaftaran gagal",
+        body: m.includes("registered") || m.includes("exists")
+          ? "Email ini sudah terdaftar. Coba masuk, atau pakai 'Lupa password'."
+          : m.includes("password")
+            ? "Password ditolak Supabase. Pakai minimal 6 karakter dan campur huruf/angka."
+            : error.message ?? "Cek koneksi dan format email, terus coba lagi."
+      });
       return;
     }
     if (data.session) {
@@ -118,11 +132,17 @@ export default function RegisterPage() {
 
         <label className="f">Ulangi password</label>
         <input className="inp" type={show ? "text" : "password"} value={confirm} onChange={e => setConfirm(e.target.value)} placeholder="sama seperti di atas" autoComplete="new-password" />
-        {confirm && password !== confirm && <p className="auth-err">Belum sama.</p>}
+        {confirm && password !== confirm && <p className="auth-err" role="alert">Belum sama.</p>}
 
-        {err && <p className="auth-err" role="alert">{err}</p>}
+        {err && (
+          <div className="auth-err" role="alert">
+            <p className="auth-err-t">{err.title}</p>
+            <p>{err.body}</p>
+            {err.action && <p className="auth-err-action">→ {err.action}</p>}
+          </div>
+        )}
 
-        <button className="btn btn-primary btn-block" type="submit" disabled={busy || !supabaseEnabled}>
+        <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
           {busy ? "Mendaftarkan…" : "Daftar & mulai belajar →"}
         </button>
         <p className="auth-note">

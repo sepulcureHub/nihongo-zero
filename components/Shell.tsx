@@ -7,6 +7,7 @@ import { baseKnown } from "@/lib/stats";
 import { calcStreak } from "@/lib/dates";
 import { srsDue } from "@/lib/srs";
 import { initAudio } from "@/lib/audio";
+import { supabaseEnabled } from "@/lib/supabase/env";
 import { useAuth } from "./AuthProvider";
 import ThemeToggle from "./ThemeToggle";
 import { Ring } from "./ui";
@@ -22,7 +23,7 @@ const NAV = [
 const SIDE_KEY = "nihongo-zero-sidebar";
 
 function UserMenu() {
-  const { user, enabled, signOut } = useAuth();
+  const { user, enabled, isDemo, signOut } = useAuth();
   const name = useStore(s => s.name);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,25 +35,44 @@ function UserMenu() {
     window.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDoc); window.removeEventListener("keydown", onKey); };
   }, []);
-  if (!enabled) return null;
-  const initial = (name || user?.email || "零").trim().charAt(0).toUpperCase();
+  if (!enabled && !isDemo) return null;
+  const initial = isDemo ? "D" : (name || user?.email || "零").trim().charAt(0).toUpperCase();
   return (
     <div className="user-menu" ref={ref}>
-      <button className="user-btn" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-haspopup="true" title={user?.email ?? "Akun"}>
+      <button className={`user-btn ${isDemo ? "demo" : ""}`} onClick={() => setOpen(v => !v)} aria-expanded={open} aria-haspopup="true"
+        title={isDemo ? "Mode Demo" : user?.email ?? "Akun"}>
         <span className="user-av">{initial}</span>
         <span className={`chev ${open ? "open" : ""}`}>▾</span>
       </button>
       {open && (
         <div className="user-pop card" role="menu">
-          <p className="mini-label">Akun masuk</p>
-          <b className="user-name">{name}</b>
-          <p className="user-mail">{user?.email ?? "mode lokal"}</p>
-          <Link href="/progres" className="btn btn-sm btn-block" onClick={() => setOpen(false)} role="menuitem">✎ Ganti nama di Progres</Link>
-          <button className="btn btn-sm btn-danger btn-block" style={{ marginTop: 8 }} role="menuitem" disabled={busy}
-            onClick={() => { setBusy(true); void signOut(); }}>
-            {busy ? "Keluar…" : "⏻ Keluar"}
-          </button>
-          <p className="user-note">Progres disimpan per akun di browser ini. Unduh cadangan sebelum pindah device.</p>
+          {isDemo ? (
+            <>
+              <p className="mini-label">Mode Demo</p>
+              <b className="user-name">Tamu Demo</b>
+              <p className="user-mail">Progres tidak disimpan — hilang saat tab ditutup.</p>
+              <button className="btn btn-sm btn-primary btn-block" role="menuitem"
+                onClick={() => { setOpen(false); void signOut("/register"); }}>
+                Daftar akun buat nyimpen progres →
+              </button>
+              <button className="btn btn-sm btn-danger btn-block" style={{ marginTop: 8 }} role="menuitem" disabled={busy}
+                onClick={() => { setBusy(true); void signOut(); }}>
+                {busy ? "Keluar…" : "⏻ Keluar dari Demo"}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="mini-label">Akun masuk</p>
+              <b className="user-name">{name}</b>
+              <p className="user-mail">{user?.email ?? "mode lokal"}</p>
+              <Link href="/progres" className="btn btn-sm btn-block" onClick={() => setOpen(false)} role="menuitem">✎ Ganti nama di Progres</Link>
+              <button className="btn btn-sm btn-danger btn-block" style={{ marginTop: 8 }} role="menuitem" disabled={busy}
+                onClick={() => { setBusy(true); void signOut(); }}>
+                {busy ? "Keluar…" : "⏻ Keluar"}
+              </button>
+              <p className="user-note">Progres disimpan per akun di browser ini. Unduh cadangan sebelum pindah device.</p>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -61,6 +81,7 @@ function UserMenu() {
 
 export default function Shell() {
   const path = usePathname();
+  const { isDemo, signOut } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [sideOpen, setSideOpen] = useState(true);
   const memorized = useStore(s => s.memorized);
@@ -75,7 +96,7 @@ export default function Shell() {
   const due = srsDue(srs).length;
 
   useEffect(() => {
-    void useStore.persist.rehydrate();
+    if (!supabaseEnabled) void useStore.persist.rehydrate();
     const cleanup = initAudio();
     const onScroll = () => setScrolled(window.scrollY > 8);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -115,6 +136,7 @@ export default function Shell() {
           <span className="seal">零</span>
           <span className="brand-t"><b>NIHONGO ZERO</b><small>日本語・ゼロから</small></span>
         </Link>
+        {isDemo && <span className="demo-chip">🎮 DEMO</span>}
         <button className="searchbtn" onClick={() => setPalette(true)} aria-label="Cari kana, kata, kalimat, halaman">
           <span>🔍</span><span className="searchtxt">Cari kana, kata, kalimat, halaman…</span><kbd>Ctrl K</kbd>
         </button>
@@ -133,6 +155,15 @@ export default function Shell() {
           <UserMenu />
         </div>
       </header>
+
+      {isDemo && (
+        <div className="demo-banner">
+          <span>🎮 <b>MODE DEMO</b> — semua fitur bisa dicoba, tapi progres <b>tidak disimpan</b> dan hilang saat tab ditutup.</span>
+          <button className="demo-banner-link" onClick={() => void signOut("/register")}>
+            Daftar akun buat nyimpen progres →
+          </button>
+        </div>
+      )}
 
       <div className="side-scrim" onClick={() => setSideOpen(false)} aria-hidden />
       <aside className="sidebar" id="sidebar" aria-label="Ruang belajar">

@@ -8,3 +8,4 @@ export function getSupabase(): SupabaseClient | null {
   cached ??= createBrowserClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   return cached;
 }
+export const isSupabaseConfigured = () => supabaseEnabled;
