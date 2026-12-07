@@ -2,15 +2,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HIRA, KATA, ALL_KANA, shuffle, type Kana } from "@/lib/kana";
 import { PARTICLES, PARTICLE_MAP } from "@/lib/grammar";
+import type { ConvReply } from "@/lib/conversation";
 import { useStore, useUI, type LearnKind } from "@/lib/store";
 import { srsDue, srsNext, SRS_BOX_META, SRS_INTERVALS } from "@/lib/srs";
-import { speak, blip } from "@/lib/audio";
+import { speak, speakSeq, blip } from "@/lib/audio";
 import { Reveal } from "@/components/ui";
 
-type DeckId = "review" | "h" | "k" | "mix" | "vocab" | "grammar";
+type DeckId = "review" | "h" | "k" | "mix" | "vocab" | "grammar" | "conv";
 interface FCard {
   id: string; front: string; romaji: string; detail: string; kind: LearnKind;
-  word?: string; wordRomaji?: string; wordMeaning?: string; box?: number;
+  word?: string; wordRomaji?: string; wordMeaning?: string; box?: number; reply?: ConvReply;
 }
 const KANA_MAP: Record<string, Kana> = Object.fromEntries(ALL_KANA.map(k => [k.id, k]));
 const kanaCard = (k: Kana): FCard => ({
@@ -23,12 +24,14 @@ const DECKS: { id: DeckId; label: string; jp: string; desc: string }[] = [
   { id: "k", label: "Katakana", jp: "カタカナ", desc: "46 kana dasar" },
   { id: "mix", label: "Campur", jp: "混合", desc: "92 kana dasar" },
   { id: "vocab", label: "Kosakata", jp: "語", desc: "Semua kata di Kamus" },
+  { id: "conv", label: "Percakapan", jp: "会話", desc: "Kalimat + balasan dialog" },
   { id: "grammar", label: "Partikel", jp: "助詞", desc: "9 partikel inti + aturannya" }
 ];
 const fmtDay = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
 
 export default function Flashcards({ initialDeck }: { initialDeck?: string | null }) {
   const vocab = useStore(s => s.vocab);
+  const conversations = useStore(s => s.conversations);
   const srs = useStore(s => s.srs);
   const addFlash = useStore(s => s.addFlash);
   const flashSessions = useStore(s => s.flashSessions);
@@ -52,17 +55,21 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
       const p = PARTICLE_MAP[id];
       if (p) { out.push({ id: p.id, front: p.jp, romaji: p.romaji, detail: p.rule, kind: "grammar", box }); continue; }
       const v = vocab.find(x => x.id === id);
-      if (v) out.push({ id: v.id, front: v.jp, romaji: v.romaji, detail: v.arti, kind: "vocab", box });
+      if (v) { out.push({ id: v.id, front: v.jp, romaji: v.romaji, detail: v.arti, kind: "vocab", box }); continue; }
+      const cv = conversations.find(x => x.id === id);
+      if (cv) out.push({ id: cv.id, front: cv.jp, romaji: cv.romaji, detail: cv.arti, kind: "conv", box, reply: cv.reply });
     }
     return out;
-  }, [dueIds, vocab, srs]);
+  }, [dueIds, vocab, conversations, srs]);
   const nextDue = useMemo(() => srsNext(srs), [srs]);
   const countOf = (id: DeckId) =>
-    id === "review" ? reviewCards.length : id === "vocab" ? vocab.length : id === "grammar" ? PARTICLES.length : id === "mix" ? 92 : 46;
+    id === "review" ? reviewCards.length : id === "vocab" ? vocab.length : id === "conv" ? conversations.length
+      : id === "grammar" ? PARTICLES.length : id === "mix" ? 92 : 46;
 
   const start = (sc: DeckId) => {
     const cards = sc === "review" ? reviewCards
       : sc === "vocab" ? shuffle(vocab.map(v => ({ id: v.id, front: v.jp, romaji: v.romaji, detail: v.arti, kind: "vocab" as LearnKind })))
+      : sc === "conv" ? shuffle(conversations.map(v => ({ id: v.id, front: v.jp, romaji: v.romaji, detail: v.arti, kind: "conv" as LearnKind, reply: v.reply })))
       : sc === "grammar" ? shuffle(PARTICLES.map(p => ({ id: p.id, front: p.jp, romaji: p.romaji, detail: `${p.name} — ${p.rule}`, kind: "grammar" as LearnKind })))
       : shuffle((sc === "h" ? HIRA : sc === "k" ? KATA : [...HIRA, ...KATA]).map(kanaCard));
     if (!cards.length) return;
@@ -109,7 +116,7 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
     <Reveal>
       <div className="sec-head"><span className="kanji-badge">四</span>
         <div><h2>Flashcard — 暗記カード</h2>
-          <p>Tebak dalam hati, balik kartu, nilai jujur. Yang &quot;belum&quot; diulang sampai hafal. Kartu hafal naik kotak Leitner dan dijadwal ulang otomatis. Keyboard: <kbd>Spasi</kbd> balik, <kbd>←</kbd> belum, <kbd>→</kbd> hafal.</p></div>
+          <p>Tebak dalam hati, balik kartu, nilai jujur. Yang &quot;belum&quot; diulang sampai hafal. Kartu hafal naik kotak Leitner dan dijadwal ulang otomatis — termasuk kalimat percakapan. Keyboard: <kbd>Spasi</kbd> balik, <kbd>←</kbd> belum, <kbd>→</kbd> hafal.</p></div>
       </div>
 
       {phase === "setup" && (
@@ -130,7 +137,7 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
           </div>
           {reviewCards.length === 0 && (
             <div className="empty" style={{ marginTop: 16 }}>
-              Nggak ada tinjauan jatuh tempo sekarang. {nextDue > 0 ? <>Jadwal berikutnya <b>{fmtDay.format(nextDue)}</b>.</> : <>Tandai kana/kata/partikel hafal dulu biar masuk jadwal.</>}
+              Nggak ada tinjauan jatuh tempo sekarang. {nextDue > 0 ? <>Jadwal berikutnya <b>{fmtDay.format(nextDue)}</b>.</> : <>Tandai kana, kata, partikel, atau kalimat hafal dulu biar masuk jadwal.</>}
             </div>
           )}
         </>
@@ -147,20 +154,29 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
             <span className="fill" style={{ width: `${total ? done / total * 100 : 0}%`, background: "linear-gradient(90deg,var(--green),var(--teal))" }} />
           </span>
           <div className="fc">
-            <div className={`fc-in ${flip ? "flip" : ""}`} onClick={() => setFlip(f => !f)} role="button" aria-label="Balik kartu" tabIndex={0}
+            <div className={`fc-in ${flip ? "flip" : ""} ${cur.kind === "conv" ? "tall" : ""}`} onClick={() => setFlip(f => !f)} role="button" aria-label="Balik kartu" tabIndex={0}
               onKeyDown={e => { if (e.key === "Enter") setFlip(f => !f); }}>
               <div className="fc-face fc-front">
                 {meta && <span className="fc-box" style={{ color: meta.color, borderColor: meta.color }}>Kotak {cur.box} · {meta.label}</span>}
-                <span className="fj">{cur.front}</span>
+                <span className={cur.kind === "conv" ? "fj sent" : "fj"}>{cur.front}</span>
                 <button className="btn btn-sm" onClick={e => { e.stopPropagation(); speak(cur.front); }}>🔊 Dengar</button>
                 <p className="muted" style={{ fontSize: 11 }}>tebak dulu… <kbd>Spasi</kbd> buat balik</p>
               </div>
               <div className="fc-face fc-back">
                 {meta && <span className="fc-box" style={{ color: meta.color, borderColor: meta.color }}>Kotak {cur.box} → {Math.min(5, cur.box! + 1)} · {SRS_INTERVALS[Math.min(4, cur.box!)]} hari</span>}
-                <span className="fr">{cur.romaji}</span>
-                <p className={`fc-detail ${cur.kind === "vocab" ? "vocab" : ""}`}>{cur.detail}</p>
+                <span className="fr" style={cur.kind === "conv" ? { fontSize: 17 } : undefined}>{cur.romaji}</span>
+                <p className={`fc-detail ${cur.kind === "vocab" || cur.kind === "conv" ? "vocab" : ""}`}>{cur.detail}</p>
                 {cur.kind === "kana" && cur.word && (
                   <p><b className="jp" style={{ color: "var(--text)", fontSize: 17 }}>{cur.word}</b> · {cur.wordRomaji} · <em style={{ color: "var(--teal)", fontStyle: "normal" }}>{cur.wordMeaning}</em></p>
+                )}
+                {cur.reply && (
+                  <div className="fc-reply">
+                    <p className="mini-label" style={{ marginBottom: 4 }}>Balasan B</p>
+                    <b className="jp">{cur.reply.jp}</b>
+                    <p>{cur.reply.romaji}</p>
+                    <p style={{ color: "var(--teal)" }}>{cur.reply.arti}</p>
+                    <button className="btn btn-sm" style={{ marginTop: 8 }} onClick={e => { e.stopPropagation(); speakSeq([cur.front, cur.reply!.jp]); }}>▶ Putar dialog</button>
+                  </div>
                 )}
               </div>
             </div>

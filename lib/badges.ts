@@ -3,7 +3,8 @@ export interface BadgeCtx {
   vocabTotal: number; vocabKnown: number; customVocab: number;
   quizRuns: number; bestQuizPct: number; flashSessions: number;
   streak: number; totalActions: number; srsTotal: number; srsMature: number;
-  grammarKnown: number;
+  grammarKnown: number; convTotal: number; convKnown: number; convDialogs: number;
+  subRead: number; bab2Read: number;
 }
 export interface Badge {
   id: string; name: string; jp: string; icon: string; desc: string;
@@ -30,5 +31,10 @@ export const BADGES: Badge[] = [
   { id: "srs-box5-10", name: "Ingatan Permanen", jp: "長期記憶", icon: "⏳", desc: "10 kartu tembus kotak 5 (30 hari).", condition: c => c.srsMature >= 10 && c.srsTotal >= 10 },
   { id: "first-particle", name: "Lem Kalimat", jp: "助詞入門", icon: "🧩", desc: "Pahami partikel pertama lu.", condition: c => c.grammarKnown >= 1 },
   { id: "phase2-open", name: "Fase 2 Dibuka", jp: "第二章", icon: "🚪", desc: "46 kana hafal + mulai partikel.", condition: c => c.baseKanaKnown >= 46 && c.grammarKnown >= 1 },
-  { id: "particles-9", name: "9 Partikel Inti", jp: "助詞皆伝", icon: "🔗", desc: "Pahami semua 9 partikel inti.", condition: c => c.grammarKnown >= 9 }
+  { id: "particles-9", name: "9 Partikel Inti", jp: "助詞皆伝", icon: "🔗", desc: "Pahami semua 9 partikel inti.", condition: c => c.grammarKnown >= 9 },
+  { id: "first-conv", name: "Obrolan Pertama", jp: "初会話", icon: "🗣️", desc: "Hafalin kalimat percakapan pertama.", condition: c => c.convKnown >= 1 },
+  { id: "conv-20", name: "Mulai Lancar", jp: "会話上手", icon: "🎭", desc: "Hafalin 20 kalimat percakapan.", condition: c => c.convKnown >= 20 },
+  { id: "dialog-5", name: "Dialog Hidup", jp: "対話", icon: "🎬", desc: "Punya 5 kalimat dengan balasan dialog.", condition: c => c.convDialogs >= 5 },
+  { id: "read-10", name: "Pembaca Tekun", jp: "読書家", icon: "🔖", desc: "Tandai 10 sub-bab sudah dipahami.", condition: c => c.subRead >= 10 },
+  { id: "bab2-done", name: "BAB 2 Tamat", jp: "第二章修了", icon: "🏆", desc: "Semua 12 sub-bab tata bahasa dipahami.", condition: c => c.bab2Read >= 12 }
 ];

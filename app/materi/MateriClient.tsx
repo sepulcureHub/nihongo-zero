@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
-import { baseKnown, grammarKnown } from "@/lib/stats";
+import { baseKnown, grammarKnown, readCount, BAB1_IDS, BAB2_IDS } from "@/lib/stats";
 import { PARTICLES } from "@/lib/grammar";
+import { blip } from "@/lib/audio";
 import { Reveal } from "@/components/ui";
 import { Intro, Rules } from "./sections";
 import { ParticleIntro, ParticleDetail } from "./Grammar";
@@ -22,13 +23,36 @@ export const SUBS = [
   { id: "1.5", code: "BAB 1 · SUB 1.5", kanji: "四", title: "Flashcard", desc: "暗記カード — tebak, balik, nilai jujur + jadwal tinjauan Leitner." },
   { id: "2.1", code: "BAB 2 · SUB 2.1", kanji: "文", title: "Pengantar Partikel", desc: "Peta besar 9 partikel + 6 pola kalimat. Tanpa contoh kalimat." },
   ...PARTICLES.map(p => ({ id: p.sub, code: `BAB 2 · SUB ${p.sub}`, kanji: p.jp, title: `${p.jp} — ${p.name}`, desc: p.role })),
-  { id: "2.11", code: "BAB 2 · SUB 2.11", kanji: "語", title: "Kalimat Percakapan", desc: "会話文 — semua contoh kalimat, bisa ditambah & diedit sendiri." },
+  { id: "2.11", code: "BAB 2 · SUB 2.11", kanji: "語", title: "Kalimat Percakapan", desc: "会話文 — semua contoh kalimat + dialog, bisa ditambah & diedit." },
   { id: "2.12", code: "BAB 2 · SUB 2.12", kanji: "則", title: "Aturan Pemakaian", desc: "助詞の規則 — syarat pakai, kombinasi, urutan blok, prosedur menyusun kalimat." }
 ];
 export const CHAPTERS = [
-  { id: "bab1", label: "BAB 1", title: "Hiragana & Katakana", jp: "仮名", ids: ["1.1", "1.2", "1.3", "1.4", "1.5"] },
-  { id: "bab2", label: "BAB 2", title: "Tata Bahasa Dasar", jp: "文法", ids: ["2.1", ...PARTICLES.map(p => p.sub), "2.11", "2.12"] }
+  { id: "bab1", label: "BAB 1", title: "Hiragana & Katakana", jp: "仮名", ids: BAB1_IDS },
+  { id: "bab2", label: "BAB 2", title: "Tata Bahasa Dasar", jp: "文法", ids: BAB2_IDS }
 ];
+function SubReadBar({ sub, title }: { sub: string; title: string }) {
+  const subRead = useStore(s => s.subRead);
+  const toggleSubRead = useStore(s => s.toggleSubRead);
+  const bab = CHAPTERS.find(c => c.ids.includes(sub)) ?? CHAPTERS[0];
+  const done = !!subRead[sub];
+  const read = readCount(subRead, bab.ids);
+  const pct = Math.round(read / bab.ids.length * 100);
+  return (
+    <div className="subread">
+      <div className="subread-t">
+        <p className="mini-label" style={{ marginBottom: 4 }}>Progres baca · {bab.label}</p>
+        <b>{read}/{bab.ids.length} sub-bab dipahami</b>
+        <span className="track" style={{ marginTop: 8 }}>
+          <span className="fill" style={{ width: `${pct}%`, background: "linear-gradient(90deg,var(--teal),var(--green))" }} />
+        </span>
+      </div>
+      <button className={`btn ${done ? "btn-ok" : "btn-primary"}`}
+        onClick={() => { toggleSubRead(sub); if (!done) blip(true); }}>
+        {done ? `✓ "${title}" udah dipahami` : `Tandai "${title}" dipahami`}
+      </button>
+    </div>
+  );
+}
 export default function MateriClient() {
   const sp = useSearchParams();
   const subRaw = sp.get("sub") ?? "1.1";
@@ -115,6 +139,7 @@ export default function MateriClient() {
         {particle && <ParticleDetail pid={particle.id} />}
         {sub === "2.11" && <Conversations q={sp.get("q") ?? ""} pid={sp.get("pid") ?? "all"} />}
         {sub === "2.12" && <ParticleRules />}
+        <SubReadBar sub={sub} title={active.title} />
         {!particle && (
           <div className="sub-nav">
             {idx > 0 ? <Link className="btn" href={`/materi?sub=${SUBS[idx - 1].id}`}>← Sebelumnya</Link> : <span />}

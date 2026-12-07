@@ -4,11 +4,17 @@ import { useStore } from "@/lib/store";
 import { calcStreak, todayKey } from "@/lib/dates";
 import { BADGES } from "@/lib/badges";
 import { PARTICLES } from "@/lib/grammar";
+import { readCount, BAB1_IDS, BAB2_IDS } from "@/lib/stats";
 import { srsBoxes, srsDue, srsMature, srsForecast, srsNext, SRS_INTERVALS, SRS_BOX_META } from "@/lib/srs";
 import { Ring } from "./ui";
 
 const TARGETS = [5, 10, 15, 20];
 const fmtDay = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
+const BAB_LABELS: Record<string, string> = {
+  "1.1": "Pengenalan", "1.2": "Tabel Kana", "1.3": "Aturan Baca", "1.4": "Menulis", "1.5": "Flashcard",
+  "2.1": "Pengantar", "2.2": "は", "2.3": "が", "2.4": "を", "2.5": "に", "2.6": "で", "2.7": "へ",
+  "2.8": "と", "2.9": "も", "2.10": "の", "2.11": "Percakapan", "2.12": "Aturan"
+};
 export function StreakTargetCard() {
   const activityLog = useStore(s => s.activityLog);
   const dailyTarget = useStore(s => s.dailyTarget);
@@ -34,10 +40,50 @@ export function StreakTargetCard() {
           <div className="toolbar" style={{ marginBottom: 0, marginTop: 12, gap: 6 }}>
             <span className="muted" style={{ fontSize: 11 }}>Target:</span>
             {TARGETS.map(t => (
-              <button key={t} className={`chip ${dailyTarget === t ? "on" : ""}`} onClick={() => setDailyTarget(t)}>{t}</button>
+              <button key={t} className={dailyTarget === t ? "chip on" : "chip"} onClick={() => setDailyTarget(t)}>{t}</button>
             ))}
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+export function ReadPanel() {
+  const subRead = useStore(s => s.subRead);
+  const babs = [
+    { label: "BAB 1 · Hiragana & Katakana", jp: "仮名", ids: BAB1_IDS, color: "var(--red)" },
+    { label: "BAB 2 · Tata Bahasa Dasar", jp: "文法", ids: BAB2_IDS, color: "var(--teal)" }
+  ];
+  return (
+    <div className="card">
+      <p className="mini-label">Progres baca materi — sub-bab yang udah lu tandai paham</p>
+      <p className="muted" style={{ fontSize: 12 }}>Tombol &quot;Tandai dipahami&quot; ada di ujung setiap sub-bab. Klik kotak di bawah buat langsung buka sub-babnya.</p>
+      <div className="grid g2" style={{ marginTop: 14 }}>
+        {babs.map(b => {
+          const read = readCount(subRead, b.ids);
+          const pct = Math.round(read / b.ids.length * 100);
+          return (
+            <div key={b.label} className="readbab">
+              <div className="readbab-head">
+                <span className="jp" style={{ color: b.color, fontSize: 20 }}>{b.jp}</span>
+                <b>{b.label}</b>
+                <span className="readbab-n">{read}/{b.ids.length}</span>
+              </div>
+              <span className="track" style={{ margin: "10px 0 12px" }}>
+                <span className="fill" style={{ width: `${pct}%`, background: `linear-gradient(90deg,${b.color},var(--green))` }} />
+              </span>
+              <div className="readchips">
+                {b.ids.map(id => (
+                  <Link key={id} href={`/materi?sub=${id}`} className={subRead[id] ? "readchip on" : "readchip"}
+                    style={subRead[id] ? { borderColor: b.color, color: b.color } : undefined} title={BAB_LABELS[id]}>
+                    {subRead[id] ? "✓ " : ""}{id}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -50,6 +96,7 @@ export function GrammarPanel() {
   const known = PARTICLES.filter(p => grammarKnown[p.id]).length;
   const pct = Math.round(known / PARTICLES.length * 100);
   const cKnown = conversations.filter(c => convKnown[c.id]).length;
+  const dialogs = conversations.filter(c => c.reply).length;
   return (
     <div className="card">
       <div className="srs-head">
@@ -77,9 +124,11 @@ export function GrammarPanel() {
         </div>
       </div>
       <div className="head-row" style={{ marginTop: 16 }}>
-        <span className="chip static">Kalimat percakapan <b>{conversations.length}</b></span>
+        <span className="chip static">Kalimat <b>{conversations.length}</b></span>
         <span className="chip green static">Dihafal <b>{cKnown}</b></span>
+        <span className="chip blue static">🎬 Dialog <b>{dialogs}</b></span>
         <Link href="/materi?sub=2.11" className="btn btn-sm">語 Buka percakapan →</Link>
+        <Link href="/materi?sub=1.5&deck=review" className="btn btn-sm">復習 Tinjauan →</Link>
       </div>
     </div>
   );
@@ -100,7 +149,7 @@ export function SrsPanel() {
       <div className="srs-head">
         <div style={{ flex: 1, minWidth: 200 }}>
           <p className="mini-label">Kotak Memori · Leitner 5 tingkat</p>
-          <p className="muted" style={{ fontSize: 12 }}>Tiap kali lu jawab <b>Hafal</b>, kartu naik kotak dan jarak tinjaunya makin panjang (1→3→7→14→30 hari). Jawab <b>Belum</b> balik ke kotak 1.</p>
+          <p className="muted" style={{ fontSize: 12 }}>Kana, kosakata, partikel, dan kalimat percakapan semuanya masuk jadwal ini. Jawab <b>Hafal</b> naik kotak (1→3→7→14→30 hari), <b>Belum</b> balik ke kotak 1.</p>
         </div>
         {due > 0
           ? <Link href="/materi?sub=1.5&deck=review" className="btn btn-primary btn-sm">復習 Tinjau {due} kartu →</Link>
@@ -108,13 +157,13 @@ export function SrsPanel() {
       </div>
       {total === 0 ? (
         <div className="empty">
-          Belum ada kartu terjadwal. Tandai kana hafal di <Link href="/materi?sub=1.2">Tabel Kana</Link>, kata di <Link href="/kamus">Kamus</Link>, atau partikel di <Link href="/materi?sub=2.1">Partikel</Link>.
+          Belum ada kartu terjadwal. Tandai kana di <Link href="/materi?sub=1.2">Tabel Kana</Link>, kata di <Link href="/kamus">Kamus</Link>, partikel di <Link href="/materi?sub=2.1">Partikel</Link>, atau kalimat di <Link href="/materi?sub=2.11">Percakapan</Link>.
         </div>
       ) : (
         <>
           <div className="head-row" style={{ marginTop: 0, marginBottom: 16 }}>
             <span className="chip static">Total <b>{total}</b> kartu</span>
-            <span className={`chip ${due > 0 ? "gold" : "green"} static`}>Jatuh tempo <b>{due}</b></span>
+            <span className={due > 0 ? "chip gold static" : "chip green static"}>Jatuh tempo <b>{due}</b></span>
             <span className="chip blue static">Matang (kotak 4–5) <b>{mature}</b></span>
             {next > 0 && <span className="chip static">Tinjauan berikutnya <b>{fmtDay.format(next)}</b></span>}
           </div>

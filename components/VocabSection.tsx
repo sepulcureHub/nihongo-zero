@@ -2,10 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, useUI } from "@/lib/store";
 import { CATS, uid, type Vocab, type VocabCat } from "@/lib/vocab";
-import { romajiToKana } from "@/lib/romaji";
-import type { Script } from "@/lib/kana";
 import { speak } from "@/lib/audio";
 import { Reveal, useLockBody } from "@/components/ui";
+import AutoKanaInput from "@/components/AutoKana";
 
 type Sort = "manual" | "az" | "cat";
 export default function VocabSection({ q: qParam }: { q: string }) {
@@ -37,6 +36,8 @@ export default function VocabSection({ q: qParam }: { q: string }) {
     removeVocab(v.id);
     toast(`"${v.jp}" dihapus.`, () => restoreVocab(v, wasKnown));
   };
+  const knownCount = vocab.filter(v => known[v.id]).length;
+
   return (
     <Reveal>
       <div className="toolbar">
@@ -46,10 +47,11 @@ export default function VocabSection({ q: qParam }: { q: string }) {
           <option value="manual">Urutan lu (drag)</option><option value="az">Romaji A–Z</option><option value="cat">Kategori</option>
         </select>
         <span className="chip gold static">{list.length} kata</span>
+        <span className="chip green static">★ {knownCount}/{vocab.length}</span>
       </div>
       <div className="toolbar" style={{ gap: 6 }}>
-        <button className={`chip ${cat === "all" ? "on" : ""}`} onClick={() => setCat("all")}>Semua</button>
-        {CATS.map(c => <button key={c.id} className={`chip ${cat === c.id ? "on" : ""}`} onClick={() => setCat(c.id)}>{c.jp} {c.label}</button>)}
+        <button className={cat === "all" ? "chip on" : "chip"} onClick={() => setCat("all")}>Semua</button>
+        {CATS.map(c => <button key={c.id} className={cat === c.id ? "chip on" : "chip"} onClick={() => setCat(c.id)}>{c.jp} {c.label}</button>)}
       </div>
       {list.length === 0 && <div className="empty">Nggak ada kata yang cocok. Coba filter lain, atau tambah kata baru.</div>}
       <div className="vgrid">
@@ -68,7 +70,7 @@ export default function VocabSection({ q: qParam }: { q: string }) {
             <div className="v-actions">
               <span className="chip static" style={{ fontSize: 10, padding: "3px 9px" }}>{CATS.find(c => c.id === v.cat)?.jp}</span>
               <span className="grow" />
-              <button className={`icon-btn ${known[v.id] ? "known-star" : ""}`} onClick={() => toggleVocab(v.id)} title={known[v.id] ? "Batalin hafal" : "Tandai hafal"} aria-pressed={!!known[v.id]}>{known[v.id] ? "★" : "☆"}</button>
+              <button className={`icon-btn ${known[v.id] ? "known-star" : ""}`} onClick={() => toggleVocab(v.id)} title={known[v.id] ? "Batalin hafal" : "Tandai hafal + jadwal tinjauan"} aria-pressed={!!known[v.id]}>{known[v.id] ? "★" : "☆"}</button>
               <button className="icon-btn" onClick={() => setModal({ v })} title="Edit">✎</button>
               <button className="icon-btn" onClick={() => del(v)} title="Hapus">🗑</button>
             </div>
@@ -89,8 +91,6 @@ function VocabModal({ v, onClose, onDelete }: { v?: Vocab; onClose: () => void; 
   const [arti, setArti] = useState(v?.arti ?? "");
   const [cat, setCat] = useState<VocabCat>(v?.cat ?? "buatan");
   const [note, setNote] = useState(v?.note ?? "");
-  const [script, setScript] = useState<Script>("h");
-  const jpDirty = useRef(!!v);
   useLockBody(true);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !useUI.getState().palette) onClose(); };
@@ -98,7 +98,6 @@ function VocabModal({ v, onClose, onDelete }: { v?: Vocab; onClose: () => void; 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const convert = (r: string, s: Script) => { if (!jpDirty.current) setJp(romajiToKana(r, s)); };
   const valid = romaji.trim() && jp.trim() && arti.trim();
   const save = () => {
     if (!valid) return;
@@ -114,25 +113,21 @@ function VocabModal({ v, onClose, onDelete }: { v?: Vocab; onClose: () => void; 
           <div><b>{v ? "Edit kata" : "Kosakata baru"}</b><p className="muted" style={{ fontSize: 12 }}>{v ? "Ubah, terus simpan." : "Tambah kata lu sendiri"}</p></div>
           <button className="icon-btn close" onClick={onClose} aria-label="Tutup">✕</button>
         </div>
-        {!v && <p className="muted" style={{ fontSize: 13 }}>Ketik romaji-nya di bawah — huruf Jepangnya keisi otomatis. Lu tetap bisa edit manual hasilnya.</p>}
-        <div className="toolbar" style={{ marginTop: 12, marginBottom: 0 }}>
-          <span className="mini-label" style={{ margin: 0 }}>Romaji → kana otomatis</span>
-          <div className="seg">
-            <button className={script === "h" ? "on" : ""} onClick={() => { setScript("h"); convert(romaji, "h"); }}>ひらがな</button>
-            <button className={script === "k" ? "on" : ""} onClick={() => { setScript("k"); convert(romaji, "k"); }}>カタカナ</button>
-          </div>
-          <button className="btn btn-sm" onClick={() => { jpDirty.current = false; setJp(romajiToKana(romaji, script)); }}>⚡ Isi otomatis</button>
-        </div>
-        <label className="f">Romaji (Hepburn) * — ketik di sini</label>
-        <div style={{ display: "flex", gap: 8 }}>
-          <input className="inp" value={romaji} onChange={e => { setRomaji(e.target.value); convert(e.target.value, script); }} placeholder="mis. arigatou / konnichiwa / gakkou" autoFocus />
-          <button className="btn" onClick={() => speak(jp)} title="Dengar hasil Jepang">🔊</button>
-        </div>
-        <p className="muted" style={{ fontSize: 11, marginTop: 6 }}>Konverter mendukung: <b>shi/chi/tsu/fu</b>, dakuten (ga/za/da/ba/pa), yōon (kya/sha/cha/ja…), sokuon (っ), dan vokal panjang (ou → おう / オー).</p>
-        <label className="f">Kata / frasa Jepang * (keisi otomatis, tetap bisa diedit)</label>
-        <input className="inp jp" value={jp} onChange={e => { jpDirty.current = true; setJp(e.target.value); }} placeholder="ありがとう" />
+        <p className="muted" style={{ fontSize: 13 }}>
+          Ketik romaji-nya — sistem otomatis memilih <b>ひらがな</b> buat kata &amp; nama Jepang, dan <b>カタカナ</b> buat kata serapan &amp; nama asing. Nggak perlu pilih aksara lagi.
+        </p>
+        <p className="muted" style={{ fontSize: 11, marginTop: 8 }}>
+          Contoh: <b className="jp">mizu</b> → みず · <b className="jp">rani</b> → らに · <b className="jp">pensil</b> → ペンシル · <b className="jp">koohii</b> → コーヒー · <b className="jp">evan</b> → エヴァン
+        </p>
+
+        <AutoKanaInput
+          romaji={romaji} onRomaji={setRomaji} jp={jp} onJp={setJp}
+          label="Romaji (Hepburn) *" jpLabel="Kata / frasa Jepang * (otomatis, tetap bisa diedit)"
+          placeholder="mis. mizu / rani / pensil / koohii / evan"
+          jpPlaceholder="みず" startManual={!!v} autoFocus />
+
         <label className="f">Arti (Indonesia) *</label>
-        <input className="inp" value={arti} onChange={e => setArti(e.target.value)} placeholder="terima kasih" />
+        <input className="inp" value={arti} onChange={e => setArti(e.target.value)} placeholder="air" />
         <label className="f">Kategori</label>
         <select className="inp" value={cat} onChange={e => setCat(e.target.value as VocabCat)}>
           {CATS.map(c => <option key={c.id} value={c.id}>{c.label} {c.jp}</option>)}
@@ -141,7 +136,7 @@ function VocabModal({ v, onClose, onDelete }: { v?: Vocab; onClose: () => void; 
         <textarea className="inp" value={note} onChange={e => setNote(e.target.value)} placeholder="mis. versi sopannya pakai ございます" />
         <label className="f">Pratinjau kartu</label>
         <div className="preview-card">
-          <b>{jp || "ありがとう"}</b><span>{romaji || "arigatō"}</span><p>{arti || "Terima kasih"}</p>
+          <b>{jp || "みず"}</b><span>{romaji || "mizu"}</span><p>{arti || "air"}</p>
         </div>
         <div className="cta-row">
           <button className="btn btn-primary" disabled={!valid} onClick={save}>Simpan kata</button>

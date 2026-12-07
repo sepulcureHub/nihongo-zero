@@ -9,13 +9,23 @@ export function initAudio(): () => void {
   speechSynthesis.addEventListener("voiceschanged", pick);
   return () => speechSynthesis.removeEventListener("voiceschanged", pick);
 }
+const utter = (text: string, pitch: number) => {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ja-JP"; u.rate = 0.82; u.pitch = pitch;
+  if (voice) u.voice = voice;
+  return u;
+};
 export function speak(text: string) {
   if (!useStore.getState().audio || typeof window === "undefined" || !("speechSynthesis" in window) || !text) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "ja-JP"; u.rate = 0.82; u.pitch = 1;
-  if (voice) u.voice = voice;
-  speechSynthesis.speak(u);
+  speechSynthesis.speak(utter(text, 1));
+}
+export function speakSeq(texts: string[]) {
+  if (!useStore.getState().audio || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const list = texts.filter(Boolean);
+  if (!list.length) return;
+  speechSynthesis.cancel();
+  list.forEach((t, i) => speechSynthesis.speak(utter(t, i % 2 === 0 ? 1 : 1.16)));
 }
 export function blip(ok: boolean) {
   if (!useStore.getState().audio || typeof window === "undefined") return;
@@ -31,5 +41,5 @@ export function blip(ok: boolean) {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
     o.connect(g).connect(ctx.destination);
     o.start(t); o.stop(t + 0.24);
-  } catch { /* audio unsupported — visual feedback tetap jalan */ }
+  } catch { /* audio unsupported — feedback visual tetap jalan */ }
 }
