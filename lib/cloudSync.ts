@@ -12,9 +12,9 @@ let busy = false;
 const friendlyError = (raw: string): string => {
   const m = raw.toLowerCase();
   if (m.includes("permission denied") || m.includes("row-level security") || m.includes("new row violates") || m.includes("insufficient_privilege"))
-    return "Akses ke tabel user_progress ditolak Supabase. Jalankan skrip SQL perbaikan di Supabase → SQL Editor, lalu coba lagi.";
+    return "Akses ditolak oleh Supabase (permission/RLS). Jalankan skrip SQL perbaikan tabel di Supabase → SQL Editor, lalu coba lagi.";
   if (m.includes("does not exist") || m.includes("could not find") || m.includes("schema cache"))
-    return "Tabel user_progress belum ada atau belum terbaca. Jalankan skrip SQL pembuatan tabel di Supabase → SQL Editor.";
+    return "Tabel belum ada atau belum terbaca. Jalankan skrip SQL pembuatan tabel di Supabase → SQL Editor.";
   if (m.includes("jwt") || m.includes("token") || m.includes("expired"))
     return "Sesi login kedaluwarsa. Keluar lalu masuk lagi.";
   if (m.includes("fetch") || m.includes("network") || m.includes("failed to fetch") || m.includes("load failed"))
@@ -77,4 +77,21 @@ export async function flushSave(): Promise<boolean> {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   if (!activeUid) return false;
   return saveToCloud(activeUid);
+}
+// Menyimpan nama panggilan ke kolom profiles.display_name di Supabase.
+// Baris profil sudah dibuat otomatis saat daftar lewat trigger, jadi cukup
+// update — ini lebih andal dengan RLS daripada upsert.
+export async function saveDisplayName(name: string): Promise<boolean> {
+  const sb = getSupabase();
+  if (!sb || !activeUid) return false;
+  busy = true;
+  try {
+    const { error } = await sb.from("profiles")
+      .update({ display_name: name, updated_at: new Date().toISOString() })
+      .eq("id", activeUid);
+    if (error) { lastError = friendlyError(error.message ?? "Gagal menyimpan nama."); return false; }
+    lastError = "";
+    return true;
+  } catch { lastError = friendlyError("Gagal menghubungi server."); return false; }
+  finally { busy = false; }
 }

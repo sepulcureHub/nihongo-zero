@@ -8,7 +8,7 @@ import { KANJI } from "@/lib/kanji";
 import { PARTICLES } from "@/lib/grammar";
 import { EXTRA_PARTICLES } from "@/lib/grammarExtra";
 import { speak, speakSeq, blip, stopSpeech, hasJapaneseVoice } from "@/lib/audio";
-import { flushSave, loadFromCloud, syncInfo } from "@/lib/cloudSync";
+import { flushSave, loadFromCloud, syncInfo, saveDisplayName } from "@/lib/cloudSync";
 import { storageKeyFor, scopeToUser } from "@/lib/userScope";
 import { getSupabase } from "@/lib/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
@@ -26,8 +26,8 @@ const LIMITS = [0, 10, 20, 30, 50];
 const THEME_KEY = "nihongo-zero-theme";
 const SIDE_KEY = "nihongo-zero-sidebar";
 const fmtAt = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-const fmtDay = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
 const PREF_KEYS = Object.keys(DEFAULT_PREFS) as (keyof Prefs)[];
+type ConfirmKind = "prefs" | "progress" | "cache" | "vocab" | "conv" | null;
 
 function Sw({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
   return <button className={on ? "sw on" : "sw"} role="switch" aria-checked={on} aria-label={label} onClick={onClick} />;
@@ -40,9 +40,10 @@ export default function Pengaturan() {
   const [q, setQ] = useState("");
   const [nameDraft, setNameDraft] = useState(s.name);
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [confirm, setConfirm] = useState<"prefs" | "progress" | "cache" | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmKind>(null);
   const [syncAt, setSyncAt] = useState(0);
   const [syncBusy, setSyncBusy] = useState(false);
+  const [nameBusy, setNameBusy] = useState(false);
   const backupRef = useRef<HTMLInputElement>(null);
   const prefRef = useRef<HTMLInputElement>(null);
   useLockBody(!!confirm);
@@ -75,6 +76,10 @@ export default function Pengaturan() {
   const maxF = Math.max(1, ...forecast);
   const maxIv = Math.max(...p.srsIntervals);
   const info = syncInfo();
+  const customVocab = s.vocab.filter(v => v.custom).length;
+  const seedVocab = s.vocab.length - customVocab;
+  const customConv = s.conversations.filter(c => c.custom).length;
+  const seedConv = s.conversations.length - customConv;
   const dirty = (k: keyof Prefs) => JSON.stringify(p[k]) !== JSON.stringify(DEFAULT_PREFS[k]);
   const changed = PREF_KEYS.filter(dirty).length;
   const set = <K extends keyof Prefs>(k: K, v: Prefs[K]) => s.setPref(k, v);
@@ -88,13 +93,23 @@ export default function Pengaturan() {
     iv[i] = Math.min(90, Math.max(1, Math.round(days || 1)));
     set("srsIntervals", iv);
   };
-  const saveName = () => {
+  const saveName = async () => {
     const n = nameDraft.trim();
     if (!n) { toast("Nama panggilan tidak boleh kosong."); setNameDraft(s.name); return; }
     if (n === s.name) return;
-    s.setName(n); toast("Nama panggilan diperbarui ✓");
+    s.setName(n);
+    if (user && !isDemo) {
+      setNameBusy(true);
+      const ok = await saveDisplayName(n);
+      setNameBusy(false);
+      toast(ok
+        ? `Nama "${n}" tersimpan & tersinkron ke akun ✓`
+        : (syncInfo().error || `Nama "${n}" tersimpan lokal, tapi gagal sinkron ke profil server. Coba klik Simpan lagi.`));
+    } else {
+      toast("Nama panggilan diperbarui ✓");
+    }
   };
-    const doSync = async () => {
+  const doSync = async () => {
     if (isDemo || !user) { toast("Masuk dulu untuk menyinkronkan ke server."); return; }
     setSyncBusy(true);
     const ok = await flushSave();
@@ -147,7 +162,8 @@ export default function Pengaturan() {
       `Target harian: ${s.dailyTarget} aksi · soal: ${p.quizCount} · timer: ${p.quizTimed ? `${p.quizSeconds}s` : "mati"} · 9 partikel: ${p.quizPalette ? "ya" : "tidak"}`,
       `Deck bawaan: ${p.deckDefault} · batas tinjauan: ${p.reviewLimit === 0 ? "semua" : p.reviewLimit}`,
       `Interval Leitner: ${p.srsIntervals.join(" / ")} hari`,
-      `Romaji tabel: ${p.showRomaji ? "tampil" : "sembunyi"} · aksara awal: ${p.defaultScript === "h" ? "hiragana" : "katakana"}`
+      `Romaji tabel: ${p.showRomaji ? "tampil" : "sembunyi"} · aksara awal: ${p.defaultScript === "h" ? "hiragana" : "katakana"}`,
+      `Kosakata: ${s.vocab.length} (${seedVocab} bawaan, ${customVocab} buatan) · Percakapan: ${s.conversations.length} (${seedConv} bawaan, ${customConv} buatan)`
     ].join("\n");
     try { await navigator.clipboard.writeText(lines); toast("Ringkasan pengaturan disalin ✓"); }
     catch { toast("Browser menolak akses clipboard. Unduh berkas pengaturan saja."); }
@@ -173,6 +189,24 @@ export default function Pengaturan() {
       await scopeToUser(uid);
       if (uid && !isDemo) await loadFromCloud(uid);
       toast(uid ? "Cache lokal dibersihkan, data server dimuat ulang ✓" : "Cache lokal dibersihkan ✓");
+    } else if (confirm === "vocab") {
+      const snap = snapshot();
+      const removed = s.vocab.length;
+      s.clearAllVocab();
+      void flushSave();
+      toast(removed > 0 ? `${removed} kata dihapus permanen. Kamus sekarang kosong.` : "Kamus sudah kosong.", () => {
+        useStore.getState().restoreAll(snap);
+        void flushSave();
+      });
+    } else if (confirm === "conv") {
+      const snap = snapshot();
+      const removed = s.conversations.length;
+      s.clearAllConv();
+      void flushSave();
+      toast(removed > 0 ? `${removed} kalimat dihapus permanen. Percakapan sekarang kosong.` : "Percakapan sudah kosong.", () => {
+        useStore.getState().restoreAll(snap);
+        void flushSave();
+      });
     }
     setConfirm(null);
   };
@@ -218,13 +252,15 @@ export default function Pengaturan() {
       id: "profil", kanji: "人", label: "Profil", desc: "Nama yang muncul di sapaan, sidebar, dan halaman progres.",
       rows: [
         {
-          label: "Nama panggilan", hint: "Dipakai untuk menyapa lu di seluruh aplikasi. Tidak影响 akun atau progres.", keys: "nama profil panggilan sapaan",
+          label: "Nama panggilan", hint: user && !isDemo ? "Dipakai untuk menyapa lu, dan disinkronkan ke profil akun di server." : "Dipakai untuk menyapa lu di seluruh aplikasi.", keys: "nama profil panggilan sapaan",
           node: (
             <div className="set-inline">
               <input className="inp" style={{ maxWidth: 220 }} value={nameDraft} onChange={e => setNameDraft(e.target.value)}
-                onBlur={saveName} onKeyDown={e => { if (e.key === "Enter") saveName(); if (e.key === "Escape") setNameDraft(s.name); }} aria-label="Nama panggilan" />
-              <button className="btn btn-sm btn-primary" onClick={saveName} disabled={!nameDraft.trim() || nameDraft.trim() === s.name}>Simpan</button>
-              {nameDraft.trim() !== s.name && <span className="set-dirty">belum disimpan</span>}
+                onBlur={() => void saveName()} onKeyDown={e => { if (e.key === "Enter") void saveName(); if (e.key === "Escape") setNameDraft(s.name); }} aria-label="Nama panggilan" />
+              <button className="btn btn-sm btn-primary" onClick={() => void saveName()} disabled={nameBusy || !nameDraft.trim() || nameDraft.trim() === s.name}>
+                {nameBusy ? "Menyimpan…" : "Simpan"}
+              </button>
+              {nameDraft.trim() !== s.name && !nameBusy && <span className="set-dirty">belum disimpan</span>}
             </div>
           )
         },
@@ -281,14 +317,8 @@ export default function Pengaturan() {
             </div>
           )
         },
-        {
-          label: "Kurangi animasi", hint: "Mematikan gerak latar, transisi, dan efek masuk. Bagus kalau perangkat terasa berat.", keys: "animasi gerak motion transisi ringan performa", reset: ["reduceMotion"],
-          node: <Sw on={p.reduceMotion} onClick={() => set("reduceMotion", !p.reduceMotion)} label="Kurangi animasi" />
-        },
-        {
-          label: "Sidebar terbuka saat masuk", hint: "Hanya berlaku di desktop. Di layar kecil sidebar tetap jadi drawer.", keys: "sidebar panel kiri terbuka default", reset: ["sidebarDefault"],
-          node: <Sw on={p.sidebarDefault} onClick={() => { set("sidebarDefault", !p.sidebarDefault); try { localStorage.setItem(SIDE_KEY, p.sidebarDefault ? "0" : "1"); } catch { /* lewati */ } }} label="Sidebar terbuka" />
-        }
+        { label: "Kurangi animasi", hint: "Mematikan gerak latar, transisi, dan efek masuk.", keys: "animasi gerak motion transisi ringan performa", reset: ["reduceMotion"], node: <Sw on={p.reduceMotion} onClick={() => set("reduceMotion", !p.reduceMotion)} label="Kurangi animasi" /> },
+        { label: "Sidebar terbuka saat masuk", hint: "Hanya berlaku di desktop.", keys: "sidebar panel kiri terbuka default", reset: ["sidebarDefault"], node: <Sw on={p.sidebarDefault} onClick={() => { set("sidebarDefault", !p.sidebarDefault); try { localStorage.setItem(SIDE_KEY, p.sidebarDefault ? "0" : "1"); } catch { /* lewati */ } }} label="Sidebar terbuka" /> }
       ],
       extra: preview
     },
@@ -296,13 +326,13 @@ export default function Pengaturan() {
       id: "suara", kanji: "音", label: "Suara", desc: hasJapaneseVoice() ? "Suara Jepang terdeteksi di perangkat ini." : "Perangkat ini belum punya suara Jepang — teks tetap jalan normal.",
       rows: [
         { label: "Semua suara", hint: "Sakelar utama. Mematikan ini juga mematikan efek benar dan salah.", keys: "audio suara mute senyap master", node: <Sw on={s.audio} onClick={() => s.setAudio(!s.audio)} label="Semua suara" /> },
-        { label: "Efek benar & salah", hint: "Bunyi pendek saat menjawab soal. Bisa dimatikan sendiri tanpa mematikan pelafalan.", keys: "blip efek bunyi benar salah feedback", reset: ["blip"], node: <Sw on={p.blip} onClick={() => { set("blip", !p.blip); if (!p.blip) blip(true); }} label="Efek benar dan salah" /> },
+        { label: "Efek benar & salah", hint: "Bunyi pendek saat menjawab soal.", keys: "blip efek bunyi benar salah feedback", reset: ["blip"], node: <Sw on={p.blip} onClick={() => { set("blip", !p.blip); if (!p.blip) blip(true); }} label="Efek benar dan salah" /> },
         {
-          label: "Kecepatan bicara", hint: "Makin kecil makin lambat dan jelas. Cocok untuk melatih pendengaran.", keys: "kecepatan rate lambat bicara pelafalan", reset: ["speechRate"],
+          label: "Kecepatan bicara", hint: "Makin kecil makin lambat dan jelas.", keys: "kecepatan rate lambat bicara pelafalan", reset: ["speechRate"],
           node: <div className="set-slider"><input type="range" min={0.5} max={1.3} step={0.02} value={p.speechRate} onChange={e => set("speechRate", +e.target.value)} aria-label="Kecepatan bicara" /><b>{p.speechRate.toFixed(2)}×</b></div>
         },
         {
-          label: "Tinggi nada", hint: "Nada dasar pelafalan. Pembicara kedua di dialog otomatis sedikit lebih tinggi.", keys: "nada pitch tinggi suara", reset: ["speechPitch"],
+          label: "Tinggi nada", hint: "Nada dasar pelafalan.", keys: "nada pitch tinggi suara", reset: ["speechPitch"],
           node: <div className="set-slider"><input type="range" min={0.7} max={1.4} step={0.02} value={p.speechPitch} onChange={e => set("speechPitch", +e.target.value)} aria-label="Tinggi nada" /><b>{p.speechPitch.toFixed(2)}×</b></div>
         },
         {
@@ -335,7 +365,7 @@ export default function Pengaturan() {
           label: "Detik per soal", hint: "Hanya dipakai kalau tekanan waktu aktif.", keys: "detik timer batas waktu soal", reset: ["quizSeconds"],
           node: <div className="set-slider"><input type="range" min={3} max={30} step={1} value={p.quizSeconds} onChange={e => set("quizSeconds", +e.target.value)} aria-label="Detik per soal" disabled={!p.quizTimed} /><b>{p.quizSeconds}s</b></div>
         },
-        { label: "Mode 9 partikel bawaan", hint: "Menampilkan sembilan partikel sekaligus, bukan empat pilihan. Lebih menantang.", keys: "partikel sembilan palette pilihan mode", reset: ["quizPalette"], node: <Sw on={p.quizPalette} onClick={() => set("quizPalette", !p.quizPalette)} label="Mode sembilan partikel" /> },
+        { label: "Mode 9 partikel bawaan", hint: "Menampilkan sembilan partikel sekaligus, bukan empat pilihan.", keys: "partikel sembilan palette pilihan mode", reset: ["quizPalette"], node: <Sw on={p.quizPalette} onClick={() => set("quizPalette", !p.quizPalette)} label="Mode sembilan partikel" /> },
         { label: "Putar audio otomatis", hint: "Di mode Dengar, audio langsung diputar saat soal muncul.", keys: "audio otomatis dengar autoplay", reset: ["quizAutoAudio"], node: <Sw on={p.quizAutoAudio} onClick={() => set("quizAutoAudio", !p.quizAutoAudio)} label="Putar audio otomatis" /> }
       ]
     },
@@ -347,7 +377,7 @@ export default function Pengaturan() {
           node: <select className="inp" style={{ maxWidth: 250 }} value={p.deckDefault} onChange={e => set("deckDefault", e.target.value)} aria-label="Deck bawaan">{DECKS.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}</select>
         },
         {
-          label: "Batas kartu per sesi tinjauan", hint: "Nol berarti semua kartu jatuh tempo diambil sekaligus. Sisanya tetap menunggu, tidak hilang.", keys: "batas kartu sesi tinjauan limit review", reset: ["reviewLimit"],
+          label: "Batas kartu per sesi tinjauan", hint: "Nol berarti semua kartu jatuh tempo diambil sekaligus.", keys: "batas kartu sesi tinjauan limit review", reset: ["reviewLimit"],
           node: <div className="toolbar" style={{ marginBottom: 0, gap: 6 }}>{LIMITS.map(l => <button key={l} className={p.reviewLimit === l ? "chip on" : "chip"} onClick={() => set("reviewLimit", l)}>{l === 0 ? "Semua" : l}</button>)}</div>
         }
       ],
@@ -405,10 +435,37 @@ export default function Pengaturan() {
               </div>
             ))}
           </div>
-          <div className="head-row" style={{ marginTop: 14 }}>
-            <span className="chip static">Total <b>{Object.keys(s.srs).length}</b> kartu</span>
-            <span className="chip static">Tinjauan terjauh <b>{fmtDay.format(Date.now() + maxIv * 86400000)}</b></span>
+        </>
+      )
+    },
+    {
+      id: "konten", kanji: "辞", label: "Kamus & Percakapan", desc: "Kelola kosakata dan kalimat percakapan di akun ini.",
+      rows: [
+        {
+          label: "Hapus semua kosakata", hint: `Menghapus permanen semua ${s.vocab.length} kata di kamus akun ini — ${seedVocab} kata bawaan sistem dan ${customVocab} kata buatan lu. Kamus jadi kosong total.`, keys: "hapus kosakata kamus kosong vocab kata",
+          node: <button className="btn btn-sm btn-danger" onClick={() => setConfirm("vocab")}>🗑 Hapus semua kosakata</button>
+        },
+        {
+          label: "Hapus semua kalimat percakapan", hint: `Menghapus permanen semua ${s.conversations.length} kalimat di akun ini — ${seedConv} kalimat bawaan sistem dan ${customConv} kalimat buatan lu.`, keys: "hapus kalimat percakapan kosong conversation dialog",
+          node: <button className="btn btn-sm btn-danger" onClick={() => setConfirm("conv")}>🗑 Hapus semua kalimat</button>
+        }
+      ],
+      extra: (
+        <>
+          <div className="head-row" style={{ marginTop: 16 }}>
+            <span className="chip static">Kamus <b>{s.vocab.length}</b> kata · <b>{seedVocab}</b> bawaan · <b>{customVocab}</b> buatan</span>
+            <span className="chip static">Percakapan <b>{s.conversations.length}</b> kalimat · <b>{seedConv}</b> bawaan · <b>{customConv}</b> buatan</span>
+            {isDemo
+              ? <span className="chip blue static">🎮 Demo: bawaan selalu ada, aktivitas tidak tersimpan</span>
+              : user
+                ? <span className="chip green static">✓ Perubahan lu otomatis tersinkron ke akun</span>
+                : <span className="chip gold static">Masuk untuk menyimpan perubahan ke akun</span>}
+            <Link href="/kamus" className="btn btn-sm">辞 Buka Kamus →</Link>
+            <Link href="/materi?sub=2.11" className="btn btn-sm">語 Buka Percakapan →</Link>
           </div>
+          <p className="muted" style={{ fontSize: 11.5, marginTop: 12 }}>
+            Bawaan sistem hanya diisi otomatis untuk <b>first-run</b>, <b>akun baru</b>, dan <b>mode demo</b>. Menghapus semua di akun lu tidak memengaruhi akun lain maupun bawaan sistem.
+          </p>
         </>
       )
     },
@@ -425,7 +482,7 @@ export default function Pengaturan() {
           )
         },
         {
-          label: "Cadangan penuh", hint: "JSON berisi seluruh progres dan pengaturan. Berguna untuk pindah perangkat tanpa akun.", keys: "cadangan backup unduh pulihkan json ekspor impor",
+          label: "Cadangan penuh", hint: "JSON berisi seluruh progres dan pengaturan.", keys: "cadangan backup unduh pulihkan json ekspor impor",
           node: (
             <div className="cta-row" style={{ marginTop: 0 }}>
               <button className="btn btn-sm" onClick={() => download("full")}>⇩ Unduh cadangan</button>
@@ -446,7 +503,7 @@ export default function Pengaturan() {
           )
         },
         {
-          label: "Bersihkan cache lokal", hint: "Menghapus salinan di perangkat ini lalu memuat ulang dari server. Data di akun tetap aman.", keys: "cache lokal bersihkan hapus salinan",
+          label: "Bersihkan cache lokal", hint: "Menghapus salinan di perangkat ini lalu memuat ulang dari server.", keys: "cache lokal bersihkan hapus salinan",
           node: <button className="btn btn-sm" onClick={() => setConfirm("cache")}>🧹 Bersihkan cache</button>
         }
       ],
@@ -462,7 +519,7 @@ export default function Pengaturan() {
           </div>
           <div className="set-danger">
             <p className="mini-label" style={{ color: "var(--danger)" }}>Hapus semua progres</p>
-            <p className="muted" style={{ fontSize: 12.5 }}>Kana, kata, partikel, kanji, kalimat, sub-bab dipahami, skor, streak, jadwal tinjauan, dan pencapaian kembali ke nol. Pengaturan dan nama panggilan tetap. Masih bisa dibatalkan lewat notifikasi sesaat setelah menghapus.</p>
+            <p className="muted" style={{ fontSize: 12.5 }}>Kana, partikel, kanji, sub-bab dipahami, skor, streak, jadwal tinjauan, dan pencapaian kembali ke nol. Kosakata & kalimat dikembalikan ke bawaan sistem. Pengaturan dan nama panggilan tetap. Masih bisa dibatalkan lewat notifikasi sesaat setelah menghapus.</p>
             <button className="btn btn-danger btn-sm" style={{ marginTop: 12 }} onClick={() => setConfirm("progress")}>Hapus semua progres</button>
           </div>
         </>
@@ -477,7 +534,7 @@ export default function Pengaturan() {
       ] : [],
       extra: isDemo ? (
         <>
-          <p className="trap"><b>🎮 Mode demo:</b> semua fitur terbuka, tapi progres dan pengaturan hilang begitu tab ditutup. Buat akun supaya semuanya tersimpan.</p>
+          <p className="trap"><b>🎮 Mode demo:</b> semua fitur terbuka dan bawaan sistem selalu ada, tapi aktivitas lu tidak tersimpan di mana pun dan hilang begitu keluar. Buat akun supaya semuanya tersimpan.</p>
           <div className="cta-row">
             <button className="btn btn-primary btn-sm" onClick={() => void signOut("/register")}>Buat akun →</button>
             <button className="btn btn-sm" onClick={() => void signOut()}>Keluar dari demo</button>
@@ -509,7 +566,7 @@ export default function Pengaturan() {
           <div className="mini-card">
             <p className="mini-label">Cara sistem ini bekerja</p>
             <p style={{ fontSize: 12.5, lineHeight: 1.85 }} className="muted">
-              Materi hanya berisi bacaan dan alat bantu. Semua ujian ada di halaman Latihan. Kartu yang lu tandai hafal masuk jadwal Leitner lima tingkat, lalu muncul lagi di deck Tinjauan Hari Ini. Progres disimpan per akun di perangkat ini dan disinkronkan ke Supabase, jadi tetap ada dù lu keluar lalu masuk lagi.
+              Materi hanya berisi bacaan dan alat bantu. Semua ujian ada di halaman Latihan. Kartu yang lu tandai hafal masuk jadwal Leitner lima tingkat, lalu muncul lagi di deck Tinjauan Hari Ini. Kosakata dan kalimat yang lu tambah atau hapus otomatis tersinkron ke akun lu. Progres disimpan per akun di perangkat ini dan di Supabase, jadi tetap ada dù lu keluar lalu masuk lagi.
             </p>
           </div>
           <div className="cta-row" style={{ marginTop: 16 }}>
@@ -535,13 +592,20 @@ export default function Pengaturan() {
     rows.forEach(r => r.reset?.forEach(k => keys.add(k)));
     return [...keys];
   };
+  const confirmText: Record<Exclude<ConfirmKind, null>, { title: string; body: string; ok: string }> = {
+    prefs: { title: "Kembalikan semua pengaturan?", body: "Tampilan, suara, cara latihan, dan jadwal tinjauan kembali ke bawaan. Progres belajar tidak tersentuh.", ok: "Ya, reset pengaturan" },
+    progress: { title: "Hapus semua progres?", body: "Semua hasil belajar kembali ke nol, dan kosakata serta kalimat dikembalikan ke bawaan sistem. Masih bisa dibatalkan lewat notifikasi sesaat setelah menghapus.", ok: "Ya, hapus semua" },
+    cache: { title: "Bersihkan cache lokal?", body: "Salinan progres di perangkat ini dihapus, lalu dimuat ulang dari server. Data di akun lu tetap aman.", ok: "Ya, bersihkan" },
+    vocab: { title: "Hapus SEMUA kosakata?", body: `Semua ${s.vocab.length} kata di kamus akun ini akan dihapus permanen — termasuk ${seedVocab} kata bawaan sistem dan ${customVocab} kata buatan lu. Kamus jadi kosong total. Untuk akun terdaftar, ini tersinkron ke server dan tetap kosong di login berikutnya. Masih bisa dibatalkan sesaat setelah menghapus.`, ok: "Ya, hapus semua kata" },
+    conv: { title: "Hapus SEMUA kalimat percakapan?", body: `Semua ${s.conversations.length} kalimat di akun ini akan dihapus permanen — termasuk ${seedConv} kalimat bawaan sistem dan ${customConv} kalimat buatan lu. Untuk akun terdaftar, ini tersinkron ke server dan tetap kosong di login berikutnya. Masih bisa dibatalkan sesaat setelah menghapus.`, ok: "Ya, hapus semua kalimat" }
+  };
 
   return (
     <>
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">設</span> Pengaturan · 設定</p>
         <h1>Pengaturan — atur sekali, kepakai di semua halaman</h1>
-        <p className="lead">Semua yang lu ubah di sini langsung berlaku: tampilan, suara, cara latihan, dan jadwal tinjauan. Pengaturan tersimpan per akun, jadi ikut kebawa waktu lu masuk di perangkat lain. Halaman ini cuma bisa dibuka dari menu profil di kanan atas.</p>
+        <p className="lead">Semua yang lu ubah di sini langsung berlaku: tampilan, suara, cara latihan, jadwal tinjauan, sampai isi kamus dan percakapan. Pengaturan tersimpan per akun, jadi ikut kebawa waktu lu masuk di perangkat lain. Halaman ini cuma bisa dibuka dari menu profil di kanan atas.</p>
         <div className="head-row">
           <span className={changed ? "chip gold static" : "chip green static"}>{changed ? <>{changed} pengaturan diubah</> : <>Semua masih bawaan</>}</span>
           <span className="chip static">{due} kartu jatuh tempo</span>
@@ -552,13 +616,13 @@ export default function Pengaturan() {
       </Reveal>
 
       <div className="toolbar">
-        <input className="inp" style={{ maxWidth: 320 }} value={q} onChange={e => setQ(e.target.value)} placeholder="Cari pengaturan… mis. timer, romaji, interval" aria-label="Cari pengaturan" />
+        <input className="inp" style={{ maxWidth: 320 }} value={q} onChange={e => setQ(e.target.value)} placeholder="Cari pengaturan… mis. timer, romaji, hapus kosakata" aria-label="Cari pengaturan" />
         {q && <button className="btn btn-sm" onClick={() => setQ("")}>✕ Bersihkan pencarian</button>}
         <span className="chip static">{filtered.length} dari {sections.length} bagian</span>
         <Link href="/progres" className="chip">録 Kembali ke Progres →</Link>
       </div>
 
-      {filtered.length === 0 && <div className="empty">Belum ada pengaturan yang cocok dengan “{q}”. Coba kata seperti <b>suara</b>, <b>timer</b>, <b>romaji</b>, atau <b>interval</b>.</div>}
+      {filtered.length === 0 && <div className="empty">Belum ada pengaturan yang cocok dengan “{q}”. Coba kata seperti <b>suara</b>, <b>timer</b>, <b>romaji</b>, atau <b>hapus kosakata</b>.</div>}
 
       <div className="set-grid">
         <nav className="set-nav" aria-label="Navigasi pengaturan">
@@ -622,19 +686,13 @@ export default function Pengaturan() {
           <div className="modal card" role="alertdialog" aria-modal="true" aria-label="Konfirmasi" onClick={e => e.stopPropagation()}>
             <div className="modal-head">
               <span className="kanji-badge" style={{ background: "linear-gradient(135deg,var(--red),var(--red-deep))", color: "#fff" }}>危</span>
-              <b>{confirm === "prefs" ? "Kembalikan semua pengaturan?" : confirm === "cache" ? "Bersihkan cache lokal?" : "Hapus semua progres?"}</b>
+              <b>{confirmText[confirm].title}</b>
               <button className="icon-btn close" onClick={() => setConfirm(null)} aria-label="Tutup">✕</button>
             </div>
-            <p className="muted" style={{ fontSize: 13 }}>
-              {confirm === "prefs" ? "Tampilan, suara, cara latihan, dan jadwal tinjauan kembali ke bawaan. Progres belajar tidak tersentuh."
-                : confirm === "cache" ? "Salinan progres di perangkat ini dihapus, lalu dimuat ulang dari server. Data di akun lu tetap aman."
-                : "Semua hasil belajar kembali ke nol, termasuk kata dan kalimat buatan lu. Masih bisa dibatalkan lewat notifikasi sesaat setelah menghapus."}
-            </p>
+            <p className="muted" style={{ fontSize: 13 }}>{confirmText[confirm].body}</p>
             <div className="cta-row">
               <button className="btn" onClick={() => setConfirm(null)}>Batal</button>
-              <button className="btn btn-danger" onClick={() => void runConfirm()}>
-                {confirm === "prefs" ? "Ya, reset pengaturan" : confirm === "cache" ? "Ya, bersihkan" : "Ya, hapus semua"}
-              </button>
+              <button className="btn btn-danger" onClick={() => void runConfirm()}>{confirmText[confirm].ok}</button>
             </div>
             <p className="hints"><kbd>Esc</kbd> untuk batal</p>
           </div>

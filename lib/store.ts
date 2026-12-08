@@ -38,9 +38,9 @@ interface Actions {
   toggleKana(id: string): void; toggleVocab(id: string): void; toggleGrammar(id: string): void; toggleConv(id: string): void;
   toggleExtra(id: string): void; toggleKanji(id: string): void; toggleSubRead(id: string): void;
   saveVocab(v: Vocab): void; removeVocab(id: string): void; restoreVocab(v: Vocab, known: boolean): void;
-  reorderVocab(from: string, to: string): void;
+  reorderVocab(from: string, to: string): void; clearAllVocab(): void;
   saveConv(v: Conversation): void; removeConv(id: string): void; restoreConv(v: Conversation, known: boolean): void;
-  reorderConv(from: string, to: string): void;
+  reorderConv(from: string, to: string): void; clearAllConv(): void;
   addRun(r: QuizRun): void; addFlash(n?: number): void; setName(n: string): void; setAudio(a: boolean): void;
   setDailyTarget(n: number): void; checkBadges(): void;
   setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): void; resetPrefs(): void; resetPrefGroup(keys: (keyof Prefs)[]): void;
@@ -148,6 +148,15 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
       if (fi < 0 || ti < 0 || fi === ti) return {};
       const [m] = v.splice(fi, 1); v.splice(ti, 0, m); return { vocab: v };
     }),
+    clearAllVocab: () => {
+      const s = get();
+      let srs = s.srs;
+      if (s.vocab.length) {
+        srs = { ...srs };
+        for (const v of s.vocab) delete srs[v.id];
+      }
+      set({ vocab: [], vocabKnown: {}, srs });
+    },
     saveConv: v => {
       const isNew = get().conversations.findIndex(x => x.id === v.id) < 0;
       set(s => {
@@ -169,6 +178,15 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
       if (fi < 0 || ti < 0 || fi === ti) return {};
       const [m] = v.splice(fi, 1); v.splice(ti, 0, m); return { conversations: v };
     }),
+    clearAllConv: () => {
+      const s = get();
+      let srs = s.srs;
+      if (s.conversations.length) {
+        srs = { ...srs };
+        for (const c of s.conversations) delete srs[c.id];
+      }
+      set({ conversations: [], convKnown: {}, srs });
+    },
     addRun: r => {
       set(s => ({ runs: [...s.runs, r].slice(-60), activityLog: bumpLog(s.activityLog, r.total) }));
       get().checkBadges();
