@@ -4,6 +4,8 @@ import { useStore } from "@/lib/store";
 import { calcStreak, todayKey } from "@/lib/dates";
 import { BADGES } from "@/lib/badges";
 import { PARTICLES } from "@/lib/grammar";
+import { EXTRA_PARTICLES } from "@/lib/grammarExtra";
+import { KANJI } from "@/lib/kanji";
 import { readCount, BAB1_IDS, BAB2_IDS } from "@/lib/stats";
 import { srsBoxes, srsDue, srsMature, srsForecast, srsNext, SRS_INTERVALS, SRS_BOX_META } from "@/lib/srs";
 import { Ring } from "./ui";
@@ -13,7 +15,9 @@ const fmtDay = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short"
 const BAB_LABELS: Record<string, string> = {
   "1.1": "Pengenalan", "1.2": "Tabel Kana", "1.3": "Aturan Baca", "1.4": "Menulis", "1.5": "Flashcard",
   "2.1": "Pengantar", "2.2": "は", "2.3": "が", "2.4": "を", "2.5": "に", "2.6": "で", "2.7": "へ",
-  "2.8": "と", "2.9": "も", "2.10": "の", "2.11": "Percakapan", "2.12": "Aturan"
+  "2.8": "と", "2.9": "も", "2.10": "の", "2.11": "Percakapan", "2.12": "Aturan",
+  "2.13": "Pelengkap", "2.14": "Angka", "2.15": "Konjugasi", "2.16": "Kata Kerja", "2.17": "Kanji",
+  "2.18": "Sopan & Santai", "2.19": "Partikel Akhir"
 };
 export function StreakTargetCard() {
   const activityLog = useStore(s => s.activityLog);
@@ -29,19 +33,11 @@ export function StreakTargetCard() {
       <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", marginTop: 12 }}>
         <Ring pct={pct} size={96} stroke={9} color={done ? "var(--green)" : "var(--gold)"} />
         <div style={{ flex: 1, minWidth: 170 }}>
-          <p style={{ fontSize: 14 }}>
-            Hari ini <b style={{ color: done ? "var(--green)" : "var(--gold)" }}>{today}</b> dari {dailyTarget} aksi
-            {done && <b style={{ color: "var(--green)" }}> ✓ Tercapai</b>}
-          </p>
-          <p style={{ fontSize: 14 }} className="muted">
-            🔥 Streak <b style={{ color: streak > 0 ? "var(--red)" : "inherit" }}>{streak}</b> hari
-            {streak === 0 && " — mulai hari ini"}
-          </p>
+          <p style={{ fontSize: 14 }}>Hari ini <b style={{ color: done ? "var(--green)" : "var(--gold)" }}>{today}</b> dari {dailyTarget} aksi{done && <b style={{ color: "var(--green)" }}> ✓ Tercapai</b>}</p>
+          <p style={{ fontSize: 14 }} className="muted">🔥 Streak <b style={{ color: streak > 0 ? "var(--red)" : "inherit" }}>{streak}</b> hari{streak === 0 && " — mulai hari ini"}</p>
           <div className="toolbar" style={{ marginBottom: 0, marginTop: 12, gap: 6 }}>
             <span className="muted" style={{ fontSize: 11 }}>Target:</span>
-            {TARGETS.map(t => (
-              <button key={t} className={dailyTarget === t ? "chip on" : "chip"} onClick={() => setDailyTarget(t)}>{t}</button>
-            ))}
+            {TARGETS.map(t => <button key={t} className={dailyTarget === t ? "chip on" : "chip"} onClick={() => setDailyTarget(t)}>{t}</button>)}
           </div>
         </div>
       </div>
@@ -67,8 +63,7 @@ export function ReadPanel() {
             <div key={b.label} className="readbab">
               <div className="readbab-head">
                 <span className="jp" style={{ color: b.color, fontSize: 20 }}>{b.jp}</span>
-                <b>{b.label}</b>
-                <span className="readbab-n">{read}/{b.ids.length}</span>
+                <b>{b.label}</b><span className="readbab-n">{read}/{b.ids.length}</span>
               </div>
               <span className="track" style={{ margin: "10px 0 12px" }}>
                 <span className="fill" style={{ width: `${pct}%`, background: `linear-gradient(90deg,${b.color},var(--green))` }} />
@@ -91,44 +86,94 @@ export function ReadPanel() {
 
 export function GrammarPanel() {
   const grammarKnown = useStore(s => s.grammarKnown);
+  const extraKnown = useStore(s => s.extraKnown);
   const conversations = useStore(s => s.conversations);
   const convKnown = useStore(s => s.convKnown);
   const known = PARTICLES.filter(p => grammarKnown[p.id]).length;
-  const pct = Math.round(known / PARTICLES.length * 100);
+  const exKnown = EXTRA_PARTICLES.filter(p => extraKnown[p.id]).length;
+  const all = known + exKnown, total = PARTICLES.length + EXTRA_PARTICLES.length;
+  const pct = Math.round(all / total * 100);
   const cKnown = conversations.filter(c => convKnown[c.id]).length;
   const dialogs = conversations.filter(c => c.reply).length;
   return (
     <div className="card">
       <div className="srs-head">
         <div style={{ flex: 1, minWidth: 200 }}>
-          <p className="mini-label">Fase 2 · sembilan partikel inti — 助詞</p>
-          <p className="muted" style={{ fontSize: 12 }}>Klik partikel untuk membuka sub-bab teorinya. Semua latihan ada di halaman Latihan.</p>
+          <p className="mini-label">Partikel · 9 inti + 7 pelengkap</p>
+          <p className="muted" style={{ fontSize: 12 }}>Klik partikel untuk membuka sub-bab teorinya. Semua ujian ada di halaman Latihan.</p>
         </div>
         <Link href="/latihan" className="btn btn-sm">練 Uji partikel →</Link>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
         <Ring pct={pct} size={96} stroke={9} color="var(--green)" />
-        <div className="gtiles">
-          {PARTICLES.map(p => {
-            const on = !!grammarKnown[p.id];
-            const n = conversations.filter(c => c.pid === p.id).length;
-            return (
-              <Link key={p.id} href={`/materi?sub=${p.sub}`} className={`gtile ${on ? "on" : ""}`}
-                style={on ? { borderColor: p.color, background: `color-mix(in srgb, ${p.color} 14%, var(--ink2))` } : undefined}
-                title={`${p.name} — ${n} kalimat percakapan`}>
-                <span className="jp gtile-jp" style={{ color: on ? p.color : undefined }}>{p.jp}</span>
-                <small>{p.romaji}</small>
-              </Link>
-            );
-          })}
+        <div style={{ flex: 1, minWidth: 240 }}>
+          <p className="mini-label">Inti</p>
+          <div className="gtiles">
+            {PARTICLES.map(p => {
+              const on = !!grammarKnown[p.id];
+              return (
+                <Link key={p.id} href={`/materi?sub=${p.sub}`} className={`gtile ${on ? "on" : ""}`}
+                  style={on ? { borderColor: p.color, background: `color-mix(in srgb, ${p.color} 14%, var(--ink2))` } : undefined}
+                  title={p.name}>
+                  <span className="jp gtile-jp" style={{ color: on ? p.color : undefined }}>{p.jp}</span>
+                  <small>{p.romaji}</small>
+                </Link>
+              );
+            })}
+          </div>
+          <p className="mini-label" style={{ marginTop: 12 }}>Pelengkap · {exKnown}/7</p>
+          <div className="gtiles">
+            {EXTRA_PARTICLES.map(p => {
+              const on = !!extraKnown[p.id];
+              return (
+                <Link key={p.id} href="/materi?sub=2.13" className={`gtile ${on ? "on" : ""}`}
+                  style={on ? { borderColor: p.color, background: `color-mix(in srgb, ${p.color} 14%, var(--ink2))` } : undefined}
+                  title={p.name}>
+                  <span className="jp gtile-jp" style={{ color: on ? p.color : undefined }}>{p.jp}</span>
+                  <small>{p.romaji}</small>
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </div>
       <div className="head-row" style={{ marginTop: 16 }}>
         <span className="chip static">Kalimat <b>{conversations.length}</b></span>
         <span className="chip green static">Dihafal <b>{cKnown}</b></span>
         <span className="chip blue static">🎬 Dialog <b>{dialogs}</b></span>
-        <Link href="/materi?sub=2.11" className="btn btn-sm">語 Buka percakapan →</Link>
-        <Link href="/materi?sub=1.5&deck=review" className="btn btn-sm">復習 Tinjauan →</Link>
+        <Link href="/materi?sub=2.11" className="btn btn-sm">語 Percakapan →</Link>
+        <Link href="/materi?sub=2.18" className="btn btn-sm">敬 Sopan &amp; santai →</Link>
+        <Link href="/materi?sub=2.19" className="btn btn-sm">終 Partikel akhir →</Link>
+      </div>
+    </div>
+  );
+}
+
+export function KanjiPanel() {
+  const kanjiKnown = useStore(s => s.kanjiKnown);
+  const known = KANJI.filter(k => kanjiKnown[k.id]).length;
+  const pct = Math.round(known / KANJI.length * 100);
+  return (
+    <div className="card">
+      <div className="srs-head">
+        <div style={{ flex: 1, minWidth: 200 }}>
+          <p className="mini-label">Kanji dasar · 30 karakter</p>
+          <p className="muted" style={{ fontSize: 12 }}>Klik kanji untuk membuka cara ingat dan contoh katanya di Materi.</p>
+        </div>
+        <Link href="/latihan" className="btn btn-sm">練 Uji bacaan kanji →</Link>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
+        <Ring pct={pct} size={96} stroke={9} color="var(--gold)" />
+        <div className="kanji-mini">
+          {KANJI.map(k => {
+            const on = !!kanjiKnown[k.id];
+            return (
+              <Link key={k.id} href="/materi?sub=2.17" className={`km ${on ? "on" : ""}`} title={`${k.char} — ${k.arti}`}>
+                <span className="jp">{k.char}</span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -149,16 +194,14 @@ export function SrsPanel() {
       <div className="srs-head">
         <div style={{ flex: 1, minWidth: 200 }}>
           <p className="mini-label">Tingkat memori · Leitner lima tingkat</p>
-          <p className="muted" style={{ fontSize: 12 }}>Kana, kosakata, partikel, dan kalimat percakapan semuanya masuk jadwal ini. Menjawab <b>Hafal</b> menaikkan tingkat dengan jarak 1, 3, 7, 14, lalu 30 hari. Menjawab <b>Belum</b> kembali ke tingkat 1.</p>
+          <p className="muted" style={{ fontSize: 12 }}>Kana, kosakata, partikel inti dan pelengkap, kalimat percakapan, serta kanji semuanya masuk jadwal ini. Menjawab <b>Hafal</b> menaikkan tingkat dengan jarak 1, 3, 7, 14, lalu 30 hari. Menjawab <b>Belum</b> kembali ke tingkat 1.</p>
         </div>
         {due > 0
           ? <Link href="/materi?sub=1.5&deck=review" className="btn btn-primary btn-sm">復習 Tinjau {due} kartu →</Link>
           : <span className="chip green static">✓ Tidak ada yang jatuh tempo</span>}
       </div>
       {total === 0 ? (
-        <div className="empty">
-          Belum ada kartu terjadwal. Tandai kana di <Link href="/materi?sub=1.2">Tabel Kana</Link>, kata di <Link href="/kamus">Kamus</Link>, partikel di <Link href="/materi?sub=2.1">Partikel</Link>, atau kalimat di <Link href="/materi?sub=2.11">Percakapan</Link>.
-        </div>
+        <div className="empty">Belum ada kartu terjadwal. Tandai kana, kata, partikel, kalimat, atau kanji sebagai hafal supaya masuk jadwal.</div>
       ) : (
         <>
           <div className="head-row" style={{ marginTop: 0, marginBottom: 16 }}>
@@ -171,9 +214,7 @@ export function SrsPanel() {
             {SRS_BOX_META.map((m, i) => (
               <div className="srs-row" key={m.label}>
                 <span><b className="jp" style={{ color: m.color }}>{m.jp}</b> <small className="muted">{m.label} · {SRS_INTERVALS[i]} hari</small></span>
-                <span className="track">
-                  <span className="fill" style={{ width: `${boxes[i] / maxBox * 100}%`, background: `linear-gradient(90deg, ${m.color}, color-mix(in srgb, ${m.color} 55%, white))` }} />
-                </span>
+                <span className="track"><span className="fill" style={{ width: `${boxes[i] / maxBox * 100}%`, background: `linear-gradient(90deg, ${m.color}, color-mix(in srgb, ${m.color} 55%, white))` }} /></span>
                 <span className="n">{boxes[i]}</span>
               </div>
             ))}

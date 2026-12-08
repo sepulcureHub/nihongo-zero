@@ -4,7 +4,7 @@ export interface BadgeCtx {
   quizRuns: number; bestQuizPct: number; flashSessions: number;
   streak: number; totalActions: number; srsTotal: number; srsMature: number;
   grammarKnown: number; convTotal: number; convKnown: number; convDialogs: number;
-  subRead: number; bab2Read: number;
+  subRead: number; bab2Read: number; extraKnown: number; kanjiKnown: number;
 }
 export interface Badge {
   id: string; name: string; jp: string; icon: string; desc: string;
@@ -36,5 +36,11 @@ export const BADGES: Badge[] = [
   { id: "conv-20", name: "Mulai Lancar", jp: "会話上手", icon: "🎭", desc: "20 kalimat percakapan sudah hafal.", condition: c => c.convKnown >= 20 },
   { id: "dialog-5", name: "Dialog Hidup", jp: "対話", icon: "🎬", desc: "Lima kalimat punya balasan dialog.", condition: c => c.convDialogs >= 5 },
   { id: "read-10", name: "Pembaca Tekun", jp: "読書家", icon: "🔖", desc: "Sepuluh sub-bab ditandai sudah paham.", condition: c => c.subRead >= 10 },
-  { id: "bab2-done", name: "BAB 2 Selesai", jp: "第二章修了", icon: "🏆", desc: "Dua belas sub-bab tata bahasa sudah dipahami.", condition: c => c.bab2Read >= 12 }
+  { id: "extra-3", name: "Rentang & Contoh", jp: "補助助詞", icon: "🧷", desc: "Tiga partikel pelengkap sudah dipahami.", condition: c => c.extraKnown >= 3 },
+  { id: "extra-7", name: "Enam Belas Partikel", jp: "助詞完備", icon: "🪢", desc: "Semua tujuh partikel pelengkap dipahami.", condition: c => c.extraKnown >= 7 },
+  { id: "kanji-10", name: "Kanji Pertama", jp: "漢字入門", icon: "🈶", desc: "Sepuluh kanji sudah lu hafal.", condition: c => c.kanjiKnown >= 10 },
+  { id: "kanji-30", name: "Tiga Puluh Kanji", jp: "基礎漢字", icon: "🏛️", desc: "Seluruh 30 kanji dasar sudah hafal.", condition: c => c.kanjiKnown >= 30 },
+  { id: "register-read", name: "Tahu Batas", jp: "敬語入門", icon: "🎩", desc: "Lima tingkat kesopanan sudah lu pelajari.", condition: c => c.bab2Read >= 18 },
+  { id: "read-19", name: "Hampir Tuntas", jp: "終盤", icon: "🧭", desc: "Sembilan belas sub-bab ditandai sudah paham.", condition: c => c.subRead >= 19 },
+  { id: "bab2-done", name: "BAB 2 Selesai", jp: "第二章修了", icon: "🏆", desc: "Seluruh 19 sub-bab tata bahasa sudah dipahami.", condition: c => c.bab2Read >= 19 }
 ];

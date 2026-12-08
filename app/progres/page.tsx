@@ -2,10 +2,10 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useStore, useUI, snapshot, type Data } from "@/lib/store";
-import { knownIn, baseKnown, grammarKnown, mastery, levelOf, bestPct, bestStreak, readCount, ALL_SUB_IDS, fase2Pct } from "@/lib/stats";
+import { knownIn, baseKnown, grammarKnown, extraKnownCount, kanjiKnownCount, mastery, levelOf, bestPct, bestStreak, readCount, ALL_SUB_IDS, fase2Pct } from "@/lib/stats";
 import { Reveal, Ring, useLockBody } from "@/components/ui";
 import { AreaChart, RingsChart, KanaHeatmap, ActivityCalendar } from "@/components/Charts";
-import { StreakTargetCard, SrsPanel, GrammarPanel, ReadPanel, BadgeGallery } from "@/components/Retensi";
+import { StreakTargetCard, SrsPanel, GrammarPanel, KanjiPanel, ReadPanel, BadgeGallery } from "@/components/Retensi";
 
 const fmt = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 export default function Progres() {
@@ -19,10 +19,13 @@ export default function Progres() {
 
   const base = baseKnown(s.memorized);
   const gKnown = grammarKnown(s.grammarKnown);
+  const exKnown = extraKnownCount(s.extraKnown);
+  const kjKnown = kanjiKnownCount(s.kanjiKnown);
   const pct = mastery({
     memorized: s.memorized, vocab: s.vocab, vocabKnown: s.vocabKnown,
     conversations: s.conversations, convKnown: s.convKnown,
-    grammarKnown: s.grammarKnown, subRead: s.subRead, runs: s.runs
+    grammarKnown: s.grammarKnown, subRead: s.subRead,
+    extraKnown: s.extraKnown, kanjiKnown: s.kanjiKnown, runs: s.runs
   });
   const lv = levelOf(pct);
   const custom = s.vocab.filter(v => v.custom).length;
@@ -31,10 +34,10 @@ export default function Progres() {
   const cCustom = s.conversations.filter(c => c.custom).length;
   const cDialog = s.conversations.filter(c => c.reply).length;
   const read = readCount(s.subRead, ALL_SUB_IDS);
-  const f2 = fase2Pct(s.grammarKnown, s.conversations, s.convKnown, s.subRead);
+  const f2 = fase2Pct(s.grammarKnown, s.conversations, s.convKnown, s.subRead, s.extraKnown, s.kanjiKnown);
 
   const download = () => {
-    const blob = new Blob([JSON.stringify({ app: "nihongo-zero", version: 6, exportedAt: new Date().toISOString(), ...snapshot() }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "nihongo-zero", version: 7, exportedAt: new Date().toISOString(), ...snapshot() }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = `nihongo-zero-${new Date().toISOString().slice(0, 10)}.json`; a.click();
@@ -61,7 +64,7 @@ export default function Progres() {
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">録</span> Progres · ダッシュボード</p>
         <h1>Progres lu — kelihatan mana yang kuat, mana yang perlu diulang</h1>
-        <p className="lead">Kana, kosakata, partikel, kalimat percakapan, sub-bab yang sudah dibaca, skor kuis, streak, jadwal tinjauan, dan pencapaian. Semuanya dihitung supaya lu tahu harus mengulang bagian mana. Nama panggilan bisa lu ubah sendiri.</p>
+        <p className="lead">Kana, kosakata, 16 partikel, kanji, kalimat percakapan, sub-bab yang sudah dibaca, skor kuis, streak, jadwal tinjauan, dan pencapaian. Semuanya dihitung supaya lu tahu harus mengulang bagian mana.</p>
         <div className="head-row">
           <button className="btn" onClick={download}>⇩ Unduh cadangan</button>
           <button className="btn" onClick={() => fileRef.current?.click()}>⇧ Pulihkan cadangan</button>
@@ -82,7 +85,7 @@ export default function Progres() {
             </div>
             <p className="muted" style={{ fontSize: 13 }}>{lv.id} · <span className="jp">{lv.jp}</span> · TINGKAT {lv.lv}</p>
             <p className="mini-label" style={{ marginTop: 12 }}>Penguasaan keseluruhan</p>
-            <p className="muted" style={{ fontSize: 11 }}>kana 40% · kosakata 12% · percakapan 12% · partikel 12% · sub-bab dibaca 8% · kuis 16%</p>
+            <p className="muted" style={{ fontSize: 11 }}>kana 34% · kosakata 10% · percakapan 10% · partikel inti 10% · pelengkap 6% · kanji 10% · sub-bab dibaca 6% · kuis 14%</p>
           </div>
           <Ring pct={pct} size={104} stroke={10} color="var(--gold)" />
         </div>
@@ -90,11 +93,11 @@ export default function Progres() {
 
       <div className="grid g3" style={{ marginTop: 20 }}>
         <Reveal delay={0}><div className="card stat"><b>{base}/92</b><span>Kana Dasar</span></div></Reveal>
-        <Reveal delay={50}><div className="card stat"><b>{vKnown}/{s.vocab.length}</b><span>Kosakata</span></div></Reveal>
-        <Reveal delay={100}><div className="card stat"><b>{gKnown}/9</b><span>Partikel</span></div></Reveal>
-        <Reveal delay={150}><div className="card stat"><b>{cKnown}/{s.conversations.length}</b><span>Kalimat Percakapan</span></div></Reveal>
+        <Reveal delay={40}><div className="card stat"><b>{vKnown}/{s.vocab.length}</b><span>Kosakata</span></div></Reveal>
+        <Reveal delay={80}><div className="card stat"><b>{gKnown + exKnown}/16</b><span>Partikel</span></div></Reveal>
+        <Reveal delay={120}><div className="card stat"><b>{kjKnown}/30</b><span>Kanji</span></div></Reveal>
+        <Reveal delay={160}><div className="card stat"><b>{cKnown}/{s.conversations.length}</b><span>Kalimat Percakapan</span></div></Reveal>
         <Reveal delay={200}><div className="card stat"><b>{read}/{ALL_SUB_IDS.length}</b><span>Sub-bab Dipahami</span></div></Reveal>
-        <Reveal delay={250}><div className="card stat"><b>{bestPct(s.runs)}%</b><span>Rekor Kuis</span></div></Reveal>
       </div>
 
       <div className="grid g2" style={{ marginTop: 20 }}>
@@ -114,13 +117,10 @@ export default function Progres() {
       </div>
 
       <Reveal><div style={{ marginTop: 20 }}><ReadPanel /></div></Reveal>
-
       <Reveal><div style={{ marginTop: 20 }}><GrammarPanel /></div></Reveal>
-
+      <Reveal><div style={{ marginTop: 20 }}><KanjiPanel /></div></Reveal>
       <Reveal><div style={{ marginTop: 20 }}><SrsPanel /></div></Reveal>
-
       <Reveal><div style={{ marginTop: 20 }}><RingsChart /></div></Reveal>
-
       <Reveal><div style={{ marginTop: 20 }}><KanaHeatmap /></div></Reveal>
 
       <div className="grid g2" style={{ marginTop: 20 }}>
@@ -131,8 +131,8 @@ export default function Progres() {
             <div>
               <p style={{ fontSize: 13 }}>Kata dihafal <b style={{ color: "var(--teal)" }}>{vKnown}/{s.vocab.length}</b></p>
               <p style={{ fontSize: 13 }}>Kalimat dihafal <b style={{ color: "var(--teal)" }}>{cKnown}/{s.conversations.length}</b></p>
-              <p style={{ fontSize: 13 }} className="muted">Kata buatan lu <b style={{ color: "var(--gold)" }}>{custom}</b> · kalimat buatan lu <b style={{ color: "var(--gold)" }}>{cCustom}</b></p>
-              <p style={{ fontSize: 13 }} className="muted">🎬 Dialog A→B <b style={{ color: "var(--blue)" }}>{cDialog}</b> · Fase 2 <b style={{ color: "var(--green)" }}>{f2}%</b></p>
+              <p style={{ fontSize: 13 }} className="muted">Buatan lu: <b style={{ color: "var(--gold)" }}>{custom}</b> kata · <b style={{ color: "var(--gold)" }}>{cCustom}</b> kalimat</p>
+              <p style={{ fontSize: 13 }} className="muted">🎬 Dialog <b style={{ color: "var(--blue)" }}>{cDialog}</b> · Fase 2 <b style={{ color: "var(--green)" }}>{f2}%</b></p>
               <div className="cta-row" style={{ marginTop: 10 }}>
                 <Link href="/kamus" className="btn btn-sm">Kamus →</Link>
                 <Link href="/materi?sub=2.11" className="btn btn-sm">Percakapan →</Link>
@@ -142,9 +142,7 @@ export default function Progres() {
         </div></Reveal>
         <Reveal delay={80}><div className="card">
           <p className="mini-label">Riwayat skor latihan</p>
-          {s.runs.length
-            ? <AreaChart runs={s.runs} />
-            : <div className="empty">Belum ada riwayat. <Link href="/latihan">Coba satu sesi latihan →</Link></div>}
+          {s.runs.length ? <AreaChart runs={s.runs} /> : <div className="empty">Belum ada riwayat. <Link href="/latihan">Coba satu sesi latihan →</Link></div>}
         </div></Reveal>
       </div>
 
@@ -172,7 +170,7 @@ export default function Progres() {
 
       <Reveal><div className="card danger" style={{ marginTop: 20 }}>
         <p className="mini-label" style={{ color: "var(--danger)" }}>Hapus semua progres</p>
-        <p className="muted" style={{ fontSize: 13 }}>Yang terhapus: kana hafal, kata hafal, partikel paham, kalimat hafal, sub-bab dipahami, <b>kata dan kalimat buatan lu</b>, skor latihan, streak, jadwal tinjauan, pencapaian, dan riwayat. Masih bisa dibatalkan lewat notifikasi sesaat setelah menghapus.</p>
+        <p className="muted" style={{ fontSize: 13 }}>Yang terhapus: kana, kata, partikel, kanji, kalimat, sub-bab dipahami, <b>kata dan kalimat buatan lu</b>, skor latihan, streak, jadwal tinjauan, pencapaian, dan riwayat. Masih bisa dibatalkan lewat notifikasi sesaat setelah menghapus.</p>
         <button className="btn btn-danger" style={{ marginTop: 12 }} onClick={() => setConfirm(true)}>Hapus semua progres</button>
       </div></Reveal>
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
-import { baseKnown, grammarKnown, readCount, BAB1_IDS, BAB2_IDS } from "@/lib/stats";
+import { baseKnown, grammarKnown, extraKnownCount, kanjiKnownCount, readCount, BAB1_IDS, BAB2_IDS } from "@/lib/stats";
 import { PARTICLES } from "@/lib/grammar";
 import { blip } from "@/lib/audio";
 import { Reveal } from "@/components/ui";
@@ -11,6 +11,13 @@ import { Intro, Rules } from "./sections";
 import { ParticleIntro, ParticleDetail } from "./Grammar";
 import ParticleRules from "./ParticleRules";
 import Conversations from "./Conversations";
+import ExtraParticles from "./ExtraParticles";
+import Numbers from "./Numbers";
+import Conjugation from "./Conjugation";
+import Verbs from "./Verbs";
+import Kanji from "./Kanji";
+import Register from "./Register";
+import EndParticles from "./EndParticles";
 import KanaTable from "./KanaTable";
 import WritePractice from "./WritePractice";
 import Flashcards from "./Flashcards";
@@ -24,7 +31,14 @@ export const SUBS = [
   { id: "2.1", code: "BAB 2 · SUB 2.1", kanji: "文", title: "Pengantar Partikel", desc: "Peta sembilan partikel dan enam pola kalimat. Tanpa contoh kalimat." },
   ...PARTICLES.map(p => ({ id: p.sub, code: `BAB 2 · SUB ${p.sub}`, kanji: p.jp, title: `${p.jp} — ${p.name}`, desc: p.role })),
   { id: "2.11", code: "BAB 2 · SUB 2.11", kanji: "語", title: "Kalimat Percakapan", desc: "会話文. Semua contoh kalimat dan dialog, bisa lu tambah dan ubah sendiri." },
-  { id: "2.12", code: "BAB 2 · SUB 2.12", kanji: "則", title: "Aturan Pemakaian", desc: "助詞の規則. Syarat pakai, kombinasi, urutan blok, dan cara menyusun kalimat." }
+  { id: "2.12", code: "BAB 2 · SUB 2.12", kanji: "則", title: "Aturan Pemakaian", desc: "助詞の規則. Syarat pakai, kombinasi, urutan blok, dan cara menyusun kalimat." },
+  { id: "2.13", code: "BAB 2 · SUB 2.13", kanji: "補", title: "Partikel Pelengkap", desc: "や・から・まで・より・か・ね・よ. Rentang, perbandingan, dan nada bicara." },
+  { id: "2.14", code: "BAB 2 · SUB 2.14", kanji: "数", title: "Angka, Waktu & Counter", desc: "数字と助数詞. Alat ubah angka dan jam, tabel counter, tanggal, dan hari." },
+  { id: "2.15", code: "BAB 2 · SUB 2.15", kanji: "活", title: "Konjugasi です & ます", desc: "活用. Tabel waktu dan kesopanan, plus sepuluh ekor ます." },
+  { id: "2.16", code: "BAB 2 · SUB 2.16", kanji: "動", title: "Kata Kerja & Bentuk て", desc: "動詞の形. Tiga golongan, enam bentuk, dan tujuh aturan bentuk て." },
+  { id: "2.17", code: "BAB 2 · SUB 2.17", kanji: "漢", title: "Kanji Pertama", desc: "基礎漢字三十. Tiga puluh kanji paling terpakai, dengan cara ingat dan contoh kata." },
+  { id: "2.18", code: "BAB 2 · SUB 2.18", kanji: "敬", title: "Sopan & Santai", desc: "敬語と普通体. Lima tingkat kesopanan, rumus ubah bentuk, dan situasi pemakaiannya." },
+  { id: "2.19", code: "BAB 2 · SUB 2.19", kanji: "終", title: "Partikel Akhir", desc: "文末表現. Kalimat percakapan per partikel ujung, dikelompokkan menurut tingkat kesopanan." }
 ];
 export const CHAPTERS = [
   { id: "bab1", label: "BAB 1", title: "Hiragana & Katakana", jp: "仮名", ids: BAB1_IDS },
@@ -60,8 +74,12 @@ export default function MateriClient() {
   const idx = SUBS.findIndex(s => s.id === sub);
   const memorized = useStore(s => s.memorized);
   const gKnownMap = useStore(s => s.grammarKnown);
+  const exMap = useStore(s => s.extraKnown);
+  const kjMap = useStore(s => s.kanjiKnown);
   const known = baseKnown(memorized);
   const gKnown = grammarKnown(gKnownMap);
+  const exKnown = extraKnownCount(exMap);
+  const kjKnown = kanjiKnownCount(kjMap);
   const [openBab, setOpenBab] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const active = SUBS[idx];
@@ -85,10 +103,10 @@ export default function MateriClient() {
         <div className="head-row">
           <span className="chip static">2 bab · {SUBS.length} sub-bab</span>
           <span className="chip gold static">Kana <b>{known}/92</b></span>
-          <span className="chip green static">Partikel <b>{gKnown}/9</b></span>
-          <span className="chip blue static">{activeBab.label} · {active.title}</span>
+          <span className="chip green static">Partikel <b>{gKnown}/9</b> + <b>{exKnown}/7</b></span>
+          <span className="chip blue static">Kanji <b>{kjKnown}/30</b></span>
         </div>
-        <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>Halaman ini khusus materi. Semua kuis dan latihan ada di <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>halaman Latihan →</Link></p>
+        <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>Halaman ini khusus materi dan alat bantu. Semua kuis dan ujian ada di <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>halaman Latihan →</Link></p>
       </Reveal>
 
       <nav className="chapter-nav" aria-label="Navigasi bab dan sub-bab" ref={navRef}>
@@ -139,6 +157,13 @@ export default function MateriClient() {
         {particle && <ParticleDetail pid={particle.id} />}
         {sub === "2.11" && <Conversations q={sp.get("q") ?? ""} pid={sp.get("pid") ?? "all"} />}
         {sub === "2.12" && <ParticleRules />}
+        {sub === "2.13" && <ExtraParticles />}
+        {sub === "2.14" && <Numbers />}
+        {sub === "2.15" && <Conjugation />}
+        {sub === "2.16" && <Verbs />}
+        {sub === "2.17" && <Kanji />}
+        {sub === "2.18" && <Register />}
+        {sub === "2.19" && <EndParticles />}
         <SubReadBar sub={sub} title={active.title} />
         {!particle && (
           <div className="sub-nav">
