@@ -20,9 +20,9 @@ const MODES: { id: Mode; label: string; jp: string }[] = [
   { id: "h", label: "Hiragana", jp: "ひらがな" }, { id: "k", label: "Katakana", jp: "カタカナ" }, { id: "mix", label: "Campur", jp: "混合" }
 ];
 const DIRS: { id: Dir; icon: string; label: string; short: string; desc: Record<Source, string> }[] = [
-  { id: "read", icon: "読", label: "Baca", short: "Baca", desc: { kana: "Kana muncul → pilih bacaannya", vocab: "Kata muncul → pilih artinya", grammar: "Kalimat bolong → pilih partikelnya", conv: "Kalimat muncul → pilih artinya" } },
-  { id: "write", icon: "書", label: "Tulis", short: "Tulis", desc: { kana: "Romaji muncul → pilih kananya", vocab: "Arti muncul → pilih kata Jepangnya", grammar: "Kalimat muncul → pilih artinya", conv: "Arti muncul → pilih kalimat Jepangnya" } },
-  { id: "listen", icon: "聞", label: "Dengar", short: "Dengar", desc: { kana: "Audio diputar → pilih kananya", vocab: "Audio diputar → pilih artinya", grammar: "Audio kalimat → pilih artinya", conv: "Audio kalimat → pilih artinya" } }
+  { id: "read", icon: "読", label: "Baca", short: "Baca", desc: { kana: "Kana muncul, lu pilih bacaannya", vocab: "Kata muncul, lu pilih artinya", grammar: "Kalimat bolong, lu pilih partikelnya", conv: "Kalimat muncul, lu pilih artinya" } },
+  { id: "write", icon: "書", label: "Tulis", short: "Tulis", desc: { kana: "Romaji muncul, lu pilih kananya", vocab: "Arti muncul, lu pilih kata Jepangnya", grammar: "Kalimat muncul, lu pilih artinya", conv: "Arti muncul, lu pilih kalimat Jepangnya" } },
+  { id: "listen", icon: "聞", label: "Dengar", short: "Dengar", desc: { kana: "Audio diputar, lu pilih kananya", vocab: "Audio diputar, lu pilih artinya", grammar: "Audio kalimat, lu pilih artinya", conv: "Audio kalimat, lu pilih artinya" } }
 ];
 interface QItem { id: string; jp: string; romaji: string; arti: string; kind: Source; blank?: string; answer?: string; hint?: string }
 interface Q {
@@ -133,11 +133,11 @@ function build(source: Source, dir: Dir, count: number, timed: boolean, paletteO
   };
 }
 const grade = (p: number): [string, string, string] =>
-  p >= 95 ? ["S", "Sempurna! 完璧！", "var(--green)"]
-    : p >= 90 ? ["A", "Stabil — fase 1 aman.", "var(--green)"]
-    : p >= 75 ? ["B", "Bagus — genjot yang salah.", "var(--gold)"]
-    : p >= 60 ? ["C", "Lumayan — ulang sekali lagi.", "var(--gold)"]
-    : ["D", "Balik ke materi dulu, pelan-pelan.", "var(--red)"];
+  p >= 95 ? ["S", "Sempurna. 完璧！", "var(--green)"]
+    : p >= 90 ? ["A", "Stabil. Fase 1 sudah aman.", "var(--green)"]
+    : p >= 75 ? ["B", "Bagus. Tinggal yang salah.", "var(--gold)"]
+    : p >= 60 ? ["C", "Cukup. Ulang sekali lagi.", "var(--gold)"]
+    : ["D", "Baca dulu materinya, pelan-pelan.", "var(--red)"];
 const truthOf = (it: QItem) =>
   it.kind === "grammar" || it.blank ? `${it.answer} (${particleName(it.answer)}) — ${it.arti}`
     : it.kind === "vocab" || it.kind === "conv" ? it.arti : it.romaji;
@@ -290,22 +290,22 @@ export default function Latihan() {
   const wrongUnique = g ? new Set(g.wrong.map(w => w.item.id)).size : 0;
   const prompt = !g ? "" : g.palette ? "Partikel mana yang tepat?"
     : g.source === "grammar" || g.source === "conv"
-      ? (g.dir === "write" ? (g.source === "conv" ? "Kalimat Jepangnya yang mana?" : "Apa arti kalimat ini?") : g.dir === "listen" ? "Dengar & pilih artinya" : "Apa arti kalimat ini?")
+      ? (g.dir === "write" ? (g.source === "conv" ? "Kalimat Jepangnya yang mana?" : "Apa arti kalimat ini?") : g.dir === "listen" ? "Dengar, lalu pilih artinya" : "Apa arti kalimat ini?")
       : g.dir === "read" ? (g.source === "kana" ? "Bacanya apa?" : "Artinya apa?")
       : g.dir === "write" ? (g.source === "kana" ? "Kananya yang mana?" : "Kata Jepangnya yang mana?")
-      : (g.source === "kana" ? "Dengar & pilih kananya" : "Dengar & pilih artinya");
+      : (g.source === "kana" ? "Dengar, lalu pilih kananya" : "Dengar, lalu pilih artinya");
 
   return (
     <>
       <Reveal className="page-head">
-        <p className="eyebrow"><span className="kanji-badge">練</span> Halaman Latihan · 練習</p>
-        <h1>Latihan — ためして buktiin, bukan nebak</h1>
-        <p className="lead">Semua ujian ada di sini: <b>kana, kosakata, tata bahasa, dan kalimat percakapan</b>. Mode <b>Baca / Tulis / Dengar</b>, timer opsional, drill cuma soal yang salah. Partikel bisa diuji dengan <b>9 pilihan</b> — termasuk dari kalimat yang lu tambah sendiri. Keyboard: <kbd>1</kbd>–<kbd>9</kbd> jawab, <kbd>H</kbd> petunjuk, <kbd>R</kbd> ulang audio.</p>
+        <p className="eyebrow"><span className="kanji-badge">練</span> Latihan · 練習</p>
+        <h1>Latihan — ukur yang lu tahu, bukan yang lu rasa</h1>
+        <p className="lead">Semua ujian ada di sini: <b>kana, kosakata, tata bahasa, dan kalimat percakapan</b>. Tiga mode soal, timer opsional, dan drill khusus soal yang salah. Untuk partikel ada mode <b>sembilan pilihan</b> supaya lu benar-benar harus memahami bedanya. Keyboard: <kbd>1</kbd>–<kbd>9</kbd> menjawab, <kbd>H</kbd> petunjuk, <kbd>R</kbd> ulang audio.</p>
         <div className="head-row">
           <span className="chip gold static">Rekor <b>{record}%</b></span>
           <span className="chip static">Dimainkan <b>{runs.length}×</b></span>
           <span className="chip static">Streak terbaik <b>🔥 {topStreak}</b></span>
-          <span className="chip green static">Target fase 1: stabil 90%+</span>
+          <span className="chip green static">Target Fase 1: stabil 90%+</span>
         </div>
       </Reveal>
 
@@ -365,11 +365,11 @@ export default function Latihan() {
               <>
                 <p className="setup-label">Jumlah pilihan jawab</p>
                 <div className="toolbar" style={{ marginBottom: 0, gap: 8 }}>
-                  <button className={palette ? "chip on" : "chip"} onClick={() => setPalette(true)} disabled={dir !== "read"}>9 partikel (susah)</button>
-                  <button className={!palette ? "chip on" : "chip"} onClick={() => setPalette(false)}>4 pilihan (biasa)</button>
+                  <button className={palette ? "chip on" : "chip"} onClick={() => setPalette(true)} disabled={dir !== "read"}>9 partikel — lebih menantang</button>
+                  <button className={!palette ? "chip on" : "chip"} onClick={() => setPalette(false)}>4 pilihan — biasa</button>
                 </div>
                 <p className="vocab-count" style={{ marginTop: 8 }}>
-                  {DRILLS.length} kalimat · 9 partikel inti{dir !== "read" ? " · mode 9 pilihan cuma aktif di mode Baca" : ""} · <Link href="/materi?sub=2.1" style={{ color: "var(--blue)", fontWeight: 700 }}>baca teorinya →</Link>
+                  {DRILLS.length} kalimat · 9 partikel inti{dir !== "read" ? " · mode 9 pilihan hanya aktif di mode Baca" : ""} · <Link href="/materi?sub=2.1" style={{ color: "var(--blue)", fontWeight: 700 }}>baca teorinya dulu →</Link>
                 </p>
               </>
             )}
@@ -384,11 +384,11 @@ export default function Latihan() {
                 </div>
                 <p className="setup-label">Bentuk soal</p>
                 <div className="toolbar" style={{ marginBottom: 0, gap: 8 }}>
-                  <button className={!convFill ? "chip on" : "chip"} onClick={() => setConvFill(false)}>Pilih arti / kalimat</button>
+                  <button className={!convFill ? "chip on" : "chip"} onClick={() => setConvFill(false)}>Pilih arti atau kalimat</button>
                   <button className={convFill ? "chip on" : "chip"} onClick={() => setConvFill(true)}>Isi partikel · 9 pilihan</button>
                 </div>
                 <p className="vocab-count" style={{ marginTop: 8 }}>
-                  {poolCount} kalimat siap diuji{convFill ? " — cuma kalimat yang partikelnya muncul sekali, biar jawabannya nggak ambigu" : ""} · <Link href="/materi?sub=2.11" style={{ color: "var(--blue)", fontWeight: 700 }}>tambah kalimat →</Link>
+                  {poolCount} kalimat siap diuji{convFill ? " — hanya kalimat yang partikelnya muncul sekali, supaya jawabannya tidak ambigu" : ""} · <Link href="/materi?sub=2.11" style={{ color: "var(--blue)", fontWeight: 700 }}>tambah kalimat →</Link>
                 </p>
               </>
             )}
@@ -401,14 +401,14 @@ export default function Latihan() {
             </div>
             <p className="setup-label">Tekanan waktu</p>
             <label className="ctl-row" style={{ cursor: "pointer" }}>
-              <span style={{ flex: 1 }}>{timed ? `${QTIME} detik per soal — habis waktu dihitung salah.` : "Tanpa timer — santai dulu, kecepatan nyusul."}</span>
+              <span style={{ flex: 1 }}>{timed ? `${QTIME} detik per soal. Waktu habis dihitung salah.` : "Tanpa timer. Santai dulu, kecepatan menyusul."}</span>
               <button className={timed ? "sw on" : "sw"} role="switch" aria-checked={timed} aria-label="Mode tekanan waktu" onClick={() => setTimed(!timed)} />
             </label>
-            {!ready && <p className="vocab-warn">⚠ Butuh minimal {minPool} kalimat/kata yang cocok buat bikin kuis. Longgarkan filter atau tambah dulu di Kamus / Percakapan.</p>}
+            {!ready && <p className="vocab-warn">⚠ Perlu minimal {minPool} kalimat atau kata yang cocok. Longgarkan filter, atau tambahkan dulu di Kamus dan Percakapan.</p>}
             <div className="cta-row" style={{ justifyContent: "center", marginTop: 22 }}>
               <button className="btn btn-primary" onClick={start} disabled={!ready}>Mulai latihan →</button>
             </div>
-            <p className="hints"><kbd>1</kbd>–{paletteOn ? <kbd>9</kbd> : <kbd>4</kbd>} jawab · <kbd>Enter</kbd> lanjut · <kbd>R</kbd> ulang audio{source === "grammar" || (source === "conv" && convFill) ? <> · <kbd>H</kbd> petunjuk</> : null}</p>
+            <p className="hints"><kbd>1</kbd>–{paletteOn ? <kbd>9</kbd> : <kbd>4</kbd>} menjawab · <kbd>Enter</kbd> lanjut · <kbd>R</kbd> ulang audio{source === "grammar" || (source === "conv" && convFill) ? <> · <kbd>H</kbd> petunjuk</> : null}</p>
           </div>
         </Reveal>
       )}
@@ -417,7 +417,7 @@ export default function Latihan() {
         <div className="card" style={{ maxWidth: 680, margin: "0 auto" }}>
           <div className="hud">
             <span>Soal <b>{g.qi + 1}/{g.count}</b></span>
-            <span>✓ Bener <b>{g.correct}</b></span>
+            <span>✓ Benar <b>{g.correct}</b></span>
             <span>🔥 Streak <b>{g.streak}</b></span>
             <span className="chip static" style={{ fontSize: 11 }}>{g.label}</span>
             {g.timed && <span className="chip gold static" style={{ fontSize: 11 }}>⏱ {Math.ceil(tick)}s</span>}
@@ -435,7 +435,7 @@ export default function Latihan() {
             {q.isAudio ? (
               <div className="listen-wrap">
                 <button className="btn-replay" onClick={() => speak(q.item.jp)} aria-label="Putar ulang audio">🔊</button>
-                <span className="muted" style={{ fontSize: 12 }}>klik / tekan <kbd>R</kbd> buat dengar lagi</span>
+                <span className="muted" style={{ fontSize: 12 }}>klik atau tekan <kbd>R</kbd> untuk mendengar lagi</span>
               </div>
             ) : (
               <span className={q.dispClass} key={q.item.id}>{q.display}</span>
@@ -474,9 +474,9 @@ export default function Latihan() {
           )}
           <p className={`feedback ${q.picked === -1 ? "" : q.picked === q.correct ? "good" : "nope"}`}>
             {q.picked === -1 ? "\u00A0"
-              : q.picked === q.correct ? `✓ Bener! ${q.feedback}`
+              : q.picked === q.correct ? `✓ Benar. ${q.feedback}`
               : q.picked === -2 ? `⏱ Waktu habis — ${q.feedback}`
-              : `✗ Salah — ${q.feedback}`}
+              : `✗ Belum tepat — ${q.feedback}`}
           </p>
           <div className="cta-row" style={{ justifyContent: "center" }}>
             {q.picked === -1
@@ -501,24 +501,24 @@ export default function Latihan() {
             </div>
             <h2 style={{ marginTop: 12 }}>{gm}</h2>
             <div className="head-row" style={{ justifyContent: "center" }}>
-              {pct > g.prevBest && <span className="chip gold static">🏅 Rekor baru!</span>}
+              {pct > g.prevBest && <span className="chip gold static">🏅 Rekor baru</span>}
               {g.best > g.prevStreak && g.best > 0 && <span className="chip green static">🔥 Streak baru: {g.best}</span>}
               <span className="chip static">{g.label}</span>
             </div>
             <div className="grid g3" style={{ marginTop: 16 }}>
-              <div className="card stat"><b>{g.correct}/{g.qs.length}</b><span>bener</span></div>
-              <div className="card stat"><b>{g.qs.length - g.correct}</b><span>salah / habis waktu</span></div>
+              <div className="card stat"><b>{g.correct}/{g.qs.length}</b><span>benar</span></div>
+              <div className="card stat"><b>{g.qs.length - g.correct}</b><span>salah atau waktu habis</span></div>
               <div className="card stat"><b>🔥 {g.best}</b><span>streak terbaik</span></div>
             </div>
             {g.wrong.length > 0 && (
               <div style={{ textAlign: "left", marginTop: 18 }}>
-                <p className="mini-label">Review kesalahan lu — klik buat dengar</p>
+                <p className="mini-label">Soal yang perlu diulang — klik untuk mendengar</p>
                 {g.wrong.map((w, i) => (
                   <button key={i} className="review-item" style={{ width: "100%" }} onClick={() => speak(w.item.jp)}>
                     <b className={w.item.kind === "conv" ? "jp sent" : w.item.kind === "grammar" || w.item.blank ? "jp" : ""}>
                       {w.item.kind === "conv" ? w.item.jp : w.item.blank ? w.item.answer : w.item.jp}
                     </b>
-                    <span>benernya <b style={{ color: "var(--green)", fontSize: 14 }}>{w.truth}</b> · lu jawab <b style={{ color: "var(--red)", fontSize: 14 }}>{w.picked}</b></span>
+                    <span>seharusnya <b style={{ color: "var(--green)", fontSize: 14 }}>{w.truth}</b> · lu menjawab <b style={{ color: "var(--red)", fontSize: 14 }}>{w.picked}</b></span>
                     <span style={{ marginLeft: "auto" }}>🔊</span>
                   </button>
                 ))}
@@ -527,7 +527,7 @@ export default function Latihan() {
             <div className="cta-row" style={{ justifyContent: "center" }}>
               <button className="btn btn-primary" onClick={start}>↻ Main lagi (Enter)</button>
               {wrongUnique > 0 && <button className="btn" onClick={drill}>🎯 Drill yang salah ({wrongUnique})</button>}
-              <button className="btn" onClick={() => setG(null)}>⚙ Ganti mode</button>
+              <button className="btn" onClick={() => setG(null)}>⚙ Ubah pengaturan</button>
             </div>
           </div>
         </Reveal>

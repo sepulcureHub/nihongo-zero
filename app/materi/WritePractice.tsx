@@ -87,7 +87,7 @@ export default function WritePractice() {
     <Reveal>
       <div className="sec-head"><span className="kanji-badge">三</span>
         <div><h2>Latihan menulis — 書き練習</h2>
-          <p>Trace bayangan hurufnya pakai mouse atau jari, terus kecilin opacity sampai lu nulis dari ingatan. Keyboard: <kbd>←</kbd> <kbd>→</kbd> ganti huruf, <kbd>Ctrl Z</kbd> undo.</p></div>
+          <p>Trace bayangan hurufnya dengan mouse atau jari. Setelah lancar, kecilkan opacity sampai lu bisa menulis dari ingatan. Keyboard: <kbd>←</kbd> <kbd>→</kbd> ganti huruf, <kbd>Ctrl Z</kbd> undo.</p></div>
       </div>
       <div className="write-grid">
         <canvas ref={canvasRef} width={SIZE} height={SIZE} className="wcanvas"
@@ -115,14 +115,14 @@ export default function WritePractice() {
           </div>
           <label className="ctl-row" style={{ cursor: "pointer" }}>
             <span style={{ flex: 1 }}>Garis bantu</span>
-            <button className={`sw ${guides ? "on" : ""}`} role="switch" aria-checked={guides} onClick={() => setGuides(!guides)} aria-label="Garis bantu" />
+            <button className={guides ? "sw on" : "sw"} role="switch" aria-checked={guides} onClick={() => setGuides(!guides)} aria-label="Garis bantu" />
           </label>
           <div className="ctl-row" style={{ gap: 8 }}>
             <button className="btn btn-sm" disabled={!nStrokes} onClick={() => { strokes.current.pop(); setNStrokes(strokes.current.length); redraw(); }}>↩ Undo ({nStrokes})</button>
-            <button className="btn btn-sm btn-danger" disabled={!nStrokes} onClick={() => { strokes.current = []; setNStrokes(0); redraw(); }}>✕ Bersihin</button>
+            <button className="btn btn-sm btn-danger" disabled={!nStrokes} onClick={() => { strokes.current = []; setNStrokes(0); redraw(); }}>✕ Bersihkan</button>
           </div>
           <button className={`btn btn-block ${memorized[k.id] ? "btn-ok" : ""}`} onClick={() => toggleKana(k.id)}>
-            {memorized[k.id] ? `✓ ${k.jp} udah hafal` : `Tandai ${k.jp} hafal`}
+            {memorized[k.id] ? `✓ ${k.jp} sudah hafal` : `Tandai ${k.jp} sudah hafal`}
           </button>
         </div>
       </div>

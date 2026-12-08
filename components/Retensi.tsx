@@ -25,17 +25,17 @@ export function StreakTargetCard() {
   const done = today >= dailyTarget;
   return (
     <div className="card">
-      <p className="mini-label">Streak &amp; Target Harian</p>
+      <p className="mini-label">Streak dan target harian</p>
       <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", marginTop: 12 }}>
         <Ring pct={pct} size={96} stroke={9} color={done ? "var(--green)" : "var(--gold)"} />
         <div style={{ flex: 1, minWidth: 170 }}>
           <p style={{ fontSize: 14 }}>
-            Hari ini <b style={{ color: done ? "var(--green)" : "var(--gold)" }}>{today}</b> / {dailyTarget} aksi
-            {done && <b style={{ color: "var(--green)" }}> ✓ Tercapai!</b>}
+            Hari ini <b style={{ color: done ? "var(--green)" : "var(--gold)" }}>{today}</b> dari {dailyTarget} aksi
+            {done && <b style={{ color: "var(--green)" }}> ✓ Tercapai</b>}
           </p>
           <p style={{ fontSize: 14 }} className="muted">
             🔥 Streak <b style={{ color: streak > 0 ? "var(--red)" : "inherit" }}>{streak}</b> hari
-            {streak === 0 && " — mulai hari ini!"}
+            {streak === 0 && " — mulai hari ini"}
           </p>
           <div className="toolbar" style={{ marginBottom: 0, marginTop: 12, gap: 6 }}>
             <span className="muted" style={{ fontSize: 11 }}>Target:</span>
@@ -52,13 +52,13 @@ export function StreakTargetCard() {
 export function ReadPanel() {
   const subRead = useStore(s => s.subRead);
   const babs = [
-    { label: "BAB 1 · Hiragana & Katakana", jp: "仮名", ids: BAB1_IDS, color: "var(--red)" },
+    { label: "BAB 1 · Hiragana dan Katakana", jp: "仮名", ids: BAB1_IDS, color: "var(--red)" },
     { label: "BAB 2 · Tata Bahasa Dasar", jp: "文法", ids: BAB2_IDS, color: "var(--teal)" }
   ];
   return (
     <div className="card">
-      <p className="mini-label">Progres baca materi — sub-bab yang udah lu tandai paham</p>
-      <p className="muted" style={{ fontSize: 12 }}>Tombol &quot;Tandai dipahami&quot; ada di ujung setiap sub-bab. Klik kotak di bawah buat langsung buka sub-babnya.</p>
+      <p className="mini-label">Sub-bab yang sudah lu tandai paham</p>
+      <p className="muted" style={{ fontSize: 12 }}>Tombol tandai paham ada di ujung setiap sub-bab. Klik kotak di bawah untuk langsung membuka sub-babnya.</p>
       <div className="grid g2" style={{ marginTop: 14 }}>
         {babs.map(b => {
           const read = readCount(subRead, b.ids);
@@ -101,8 +101,8 @@ export function GrammarPanel() {
     <div className="card">
       <div className="srs-head">
         <div style={{ flex: 1, minWidth: 200 }}>
-          <p className="mini-label">Fase 2 · 9 partikel inti — 助詞</p>
-          <p className="muted" style={{ fontSize: 12 }}>Klik partikel buat buka sub-bab teorinya. Semua latihan ada di halaman Latihan.</p>
+          <p className="mini-label">Fase 2 · sembilan partikel inti — 助詞</p>
+          <p className="muted" style={{ fontSize: 12 }}>Klik partikel untuk membuka sub-bab teorinya. Semua latihan ada di halaman Latihan.</p>
         </div>
         <Link href="/latihan" className="btn btn-sm">練 Uji partikel →</Link>
       </div>
@@ -148,12 +148,12 @@ export function SrsPanel() {
     <div className="card">
       <div className="srs-head">
         <div style={{ flex: 1, minWidth: 200 }}>
-          <p className="mini-label">Kotak Memori · Leitner 5 tingkat</p>
-          <p className="muted" style={{ fontSize: 12 }}>Kana, kosakata, partikel, dan kalimat percakapan semuanya masuk jadwal ini. Jawab <b>Hafal</b> naik kotak (1→3→7→14→30 hari), <b>Belum</b> balik ke kotak 1.</p>
+          <p className="mini-label">Tingkat memori · Leitner lima tingkat</p>
+          <p className="muted" style={{ fontSize: 12 }}>Kana, kosakata, partikel, dan kalimat percakapan semuanya masuk jadwal ini. Menjawab <b>Hafal</b> menaikkan tingkat dengan jarak 1, 3, 7, 14, lalu 30 hari. Menjawab <b>Belum</b> kembali ke tingkat 1.</p>
         </div>
         {due > 0
           ? <Link href="/materi?sub=1.5&deck=review" className="btn btn-primary btn-sm">復習 Tinjau {due} kartu →</Link>
-          : <span className="chip green static">✓ Nggak ada yang jatuh tempo</span>}
+          : <span className="chip green static">✓ Tidak ada yang jatuh tempo</span>}
       </div>
       {total === 0 ? (
         <div className="empty">
@@ -164,13 +164,13 @@ export function SrsPanel() {
           <div className="head-row" style={{ marginTop: 0, marginBottom: 16 }}>
             <span className="chip static">Total <b>{total}</b> kartu</span>
             <span className={due > 0 ? "chip gold static" : "chip green static"}>Jatuh tempo <b>{due}</b></span>
-            <span className="chip blue static">Matang (kotak 4–5) <b>{mature}</b></span>
+            <span className="chip blue static">Matang, tingkat 4–5 <b>{mature}</b></span>
             {next > 0 && <span className="chip static">Tinjauan berikutnya <b>{fmtDay.format(next)}</b></span>}
           </div>
           <div className="srs-bars">
             {SRS_BOX_META.map((m, i) => (
               <div className="srs-row" key={m.label}>
-                <span><b className="jp" style={{ color: m.color }}>{m.jp}</b> <small className="muted">{m.label} · {SRS_INTERVALS[i]}h</small></span>
+                <span><b className="jp" style={{ color: m.color }}>{m.jp}</b> <small className="muted">{m.label} · {SRS_INTERVALS[i]} hari</small></span>
                 <span className="track">
                   <span className="fill" style={{ width: `${boxes[i] / maxBox * 100}%`, background: `linear-gradient(90deg, ${m.color}, color-mix(in srgb, ${m.color} 55%, white))` }} />
                 </span>
@@ -178,7 +178,7 @@ export function SrsPanel() {
               </div>
             ))}
           </div>
-          <p className="mini-label" style={{ marginTop: 18 }}>Jadwal 7 hari ke depan</p>
+          <p className="mini-label" style={{ marginTop: 18 }}>Jadwal tujuh hari ke depan</p>
           <div className="srs-fc">
             {forecast.map((n, i) => (
               <div className="srs-fc-col" key={i} title={`${n} kartu`}>
@@ -198,7 +198,7 @@ export function BadgeGallery() {
   const unlockedBadges = useStore(s => s.unlockedBadges);
   return (
     <div className="card">
-      <p className="mini-label">Achievement · {unlockedBadges.length}/{BADGES.length} terbuka</p>
+      <p className="mini-label">Pencapaian · {unlockedBadges.length} dari {BADGES.length} terbuka</p>
       <div className="badge-grid">
         {BADGES.map(b => {
           const unlocked = unlockedBadges.includes(b.id);

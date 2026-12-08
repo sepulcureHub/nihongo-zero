@@ -47,13 +47,13 @@ export default function ParticleRules() {
     <Reveal>
       <div className="sec-head"><span className="kanji-badge">則</span>
         <div><h2>Aturan pemakaian partikel — 助詞の規則</h2>
-          <p>Referensi lengkap: syarat pakai, syarat jangan pakai, cara menempel, posisi di kalimat, kombinasi yang sah dan yang dilarang, plus prosedur menyusun kalimat dari nol.</p></div>
+          <p>Referensi lengkap: syarat pakai, syarat jangan pakai, cara menempel, posisi di kalimat, kombinasi yang sah dan dilarang, plus cara menyusun kalimat dari nol.</p></div>
       </div>
 
       <div className="card prose">
-        <p>Sub-bab ini adalah <b>aturan main</b>, bukan tempat contoh kalimat. Sembilan partikel sudah dibahas satu per satu di sub-bab各自的, dan seluruh contoh kalimat berkumpul di <Link href="/materi?sub=2.11" style={{ color: "var(--blue)", fontWeight: 700 }}>Kalimat Percakapan</Link>. Di sini yang dibahas adalah <b>kondisi</b>: kapan sebuah partikel wajib dipakai, kapan dia dilarang, apa yang boleh ditempeli, dan di mana dia berdiri di dalam kalimat.</p>
-        <p>Partikel dibagi jadi <b>tiga grup</b> berdasarkan tingkat kerjanya. Grup A menentukan peran kata terhadap kata kerja. Grup B menempatkan kejadian di ruang dan waktu. Grup C menyusun isi di dalam satu blok. Memisahkan ketiganya penting karena kesalahan di grup A merusak makna kalimat, sementara kesalahan di grup C biasanya cuma membuat frasa belum selesai — dua masalah yang cara memperbaikinya berbeda.</p>
-        <p className="muted">Semua pola di halaman ini ditulis sebagai <b>cetakan</b> (A は B, tempat に A が) supaya lu bisa memakainya untuk kalimat apa pun, bukan menghafal satu contoh. Buat menguji diri, semua ujian ada di <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>halaman Latihan</Link>.</p>
+        <p>Sub-bab ini berisi <b>aturan main</b>, bukan contoh kalimat. Sembilan partikel sudah dibahas satu per satu di sub-babnya sendiri, dan semua contoh kalimat berkumpul di <Link href="/materi?sub=2.11" style={{ color: "var(--blue)", fontWeight: 700 }}>Kalimat Percakapan</Link>. Yang dibahas di sini adalah <b>kondisi</b>: kapan sebuah partikel wajib dipakai, kapan dilarang, apa yang boleh menempel di belakangnya, dan di mana dia berdiri dalam kalimat.</p>
+        <p>Partikel dibagi jadi <b>tiga grup</b> berdasarkan tingkat kerjanya. Grup A menentukan peran kata terhadap kata kerja. Grup B menempatkan kejadian di ruang dan waktu. Grup C menyusun isi di dalam satu blok. Memisahkan ketiganya penting karena kesalahan di grup A merusak makna kalimat, sementara kesalahan di grup C biasanya hanya membuat frasa belum selesai. Dua masalah itu cara memperbaikinya berbeda.</p>
+        <p className="muted">Semua pola di halaman ini ditulis sebagai <b>cetakan</b> seperti A は B atau tempat に A が, supaya bisa lu pakai untuk kalimat apa pun, bukan dihafal satu per satu. Untuk menguji diri, buka <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>halaman Latihan</Link>.</p>
       </div>
 
       <nav className="rule-nav" aria-label="Navigasi bagian aturan">
@@ -63,7 +63,7 @@ export default function ParticleRules() {
 
       <section id="r-umum" className="rule-sec">
         <div className="card">
-          <p className="mini-label">A · 8 aturan umum yang berlaku untuk semua partikel</p>
+          <p className="mini-label">A · Delapan aturan umum untuk semua partikel</p>
           <div className="grules">
             {GLOBAL_RULES.map((r, i) => (
               <div key={r.id} className="grule">
@@ -80,8 +80,8 @@ export default function ParticleRules() {
 
       <section id="r-urutan" className="rule-sec">
         <div className="card">
-          <p className="mini-label">B · Urutan alami 6 blok kalimat</p>
-          <p className="muted" style={{ fontSize: 12 }}>Urutan ini boleh digeser tanpa mengubah makna inti, karena yang mengunci peran adalah partikelnya. Tapi untuk kalimat yang enak dibaca dan mudah diproses pendengar, ikuti urutan ini sebagai default.</p>
+          <p className="mini-label">B · Urutan alami enam blok kalimat</p>
+          <p className="muted" style={{ fontSize: 12 }}>Urutan ini boleh digeser tanpa mengubah makna inti, karena yang mengunci peran adalah partikelnya. Tetap jadikan urutan ini sebagai default supaya kalimat lu enak dibaca dan mudah diproses pendengar.</p>
           <div className="slots">
             {SLOTS.map(s => (
               <div key={s.n} className="slot">
@@ -91,7 +91,7 @@ export default function ParticleRules() {
               </div>
             ))}
           </div>
-          <p className="slot-tail">Ujung kalimat selalu kata kerja atau kopula — blok ini tidak pernah ditempeli partikel peran.</p>
+          <p className="slot-tail">Ujung kalimat selalu kata kerja atau kopula. Blok ini tidak pernah ditempeli partikel peran.</p>
         </div>
       </section>
 
@@ -103,15 +103,15 @@ export default function ParticleRules() {
               <span className="jp">{g.jp}</span> {g.label.replace(/^Grup [A-C] — /, "")}
             </button>
           ))}
-          <input className="inp" style={{ maxWidth: 210 }} value={q} onChange={e => setQ(e.target.value)} placeholder="Cari aturan / kondisi…" aria-label="Cari aturan" />
+          <input className="inp" style={{ maxWidth: 210 }} value={q} onChange={e => setQ(e.target.value)} placeholder="Cari aturan atau kondisi…" aria-label="Cari aturan" />
           <label className="ctl-row" style={{ marginLeft: "auto", cursor: "pointer" }}>
             Buka semua
             <button className={openAll ? "sw on" : "sw"} role="switch" aria-checked={openAll} aria-label="Buka semua kartu aturan" onClick={() => setOpenAll(v => !v)} />
           </label>
         </div>
-        <p className="muted" style={{ fontSize: 12, marginBottom: 14 }}>Menampilkan <b>{shownCount}</b> dari 9 partikel. Klik kepala kartu buat buka syarat pakai, syarat jangan pakai, cara menempel, dan posisinya.</p>
+        <p className="muted" style={{ fontSize: 12, marginBottom: 14 }}>Menampilkan <b>{shownCount}</b> dari 9 partikel. Klik kepala kartu untuk membuka syarat pakai, syarat jangan pakai, cara menempel, dan posisinya.</p>
 
-        {shown.length === 0 && <div className="empty">Nggak ada aturan yang cocok dengan “{q}”. Coba kata lain seperti <b>waktu</b>, <b>objek</b>, atau <b>tempat</b>.</div>}
+        {shown.length === 0 && <div className="empty">Belum ada aturan yang cocok dengan “{q}”. Coba kata lain seperti <b>waktu</b>, <b>objek</b>, atau <b>tempat</b>.</div>}
         {shown.map(g => (
           <div key={g.id} className="rgroup">
             <div className="rgroup-head" style={{ borderLeftColor: g.color }}>
@@ -147,7 +147,7 @@ export default function ParticleRules() {
                         </div>
                         <div className="rmeta">
                           <div><p className="mini-label">Cara menempel</p><p>{r.attach}</p></div>
-                          <div><p className="mini-label">Posisi di kalimat</p><p>{r.order}</p></div>
+                          <div><p className="mini-label">Posisi dalam kalimat</p><p>{r.order}</p></div>
                         </div>
                         <div className="cta-row" style={{ marginTop: 14 }}>
                           <Link href={`/materi?sub=${p.sub}`} className="btn btn-sm">Baca teori {p.jp} →</Link>
@@ -165,8 +165,8 @@ export default function ParticleRules() {
 
       <section id="r-uji" className="rule-sec">
         <div className="card">
-          <p className="mini-label">D · Uji cepat — pertanyaan penentu saat lu ragu</p>
-          <p className="muted" style={{ fontSize: 12 }}>Pilih grup yang bikin lu bingung, lalu jalankan pertanyaannya dari atas. Jawaban pertama yang cocok adalah partikel yang lu pakai.</p>
+          <p className="mini-label">D · Uji cepat saat lu ragu</p>
+          <p className="muted" style={{ fontSize: 12 }}>Pilih grup yang bikin bingung, lalu jalankan pertanyaannya dari atas. Jawaban pertama yang cocok adalah partikel yang lu pakai.</p>
           <div className="toolbar" style={{ marginTop: 12 }}>
             {RULE_GROUPS.map(g => (
               <button key={g.id} className={dg === g.id ? "chip on" : "chip"} onClick={() => setDg(g.id)}>
@@ -214,7 +214,7 @@ export default function ParticleRules() {
 
       <section id="r-langkah" className="rule-sec">
         <div className="card">
-          <p className="mini-label">E · Prosedur 7 langkah menyusun kalimat dari nol</p>
+          <p className="mini-label">E · Tujuh langkah menyusun kalimat dari nol</p>
           <p className="muted" style={{ fontSize: 12 }}>Jalankan berurutan. Langkah 1 dan 7 tidak boleh dilewat — keduanya yang menjaga kalimat tetap sah secara struktur.</p>
           <div className="bsteps">
             {BUILD_STEPS.map(s => (

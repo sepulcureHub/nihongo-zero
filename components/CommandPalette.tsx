@@ -20,7 +20,7 @@ const BASE_PAGES = [
   { label: "Kalimat Percakapan", jp: "語 · 会話文", href: "/materi?sub=2.11" },
   { label: "Aturan Pemakaian Partikel", jp: "則 · 助詞の規則", href: "/materi?sub=2.12" },
   { label: "Kamus", jp: "辞 · ことば帳", href: "/kamus" },
-  { label: "Latihan (Kuis)", jp: "練 · 小テスト", href: "/latihan" },
+  { label: "Latihan", jp: "練 · 小テスト", href: "/latihan" },
   { label: "Progres", jp: "録 · ダッシュボード", href: "/progres" },
   { label: "Ke Jepang", jp: "道 · 日本への道", href: "/ke-jepang" }
 ];
@@ -88,11 +88,11 @@ export default function CommandPalette() {
       <div className="pal card" role="dialog" aria-modal="true" aria-label="Pencarian" onClick={e => e.stopPropagation()} onKeyDown={onKey}>
         <div className="pal-head">
           <span>🔍</span>
-          <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)} placeholder="Cari kana, kata, kalimat, halaman…" aria-label="Kata kunci" />
+          <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)} placeholder="Cari kana, kata, kalimat, atau halaman…" aria-label="Kata kunci" />
           <button className="icon-btn" onClick={() => setPalette(false)} aria-label="Tutup">✕</button>
         </div>
         <div className="pal-list" ref={listRef}>
-          {items.length === 0 && <p className="pal-empty">Nggak ketemu “{q}”. Coba romaji (mis. <b>ka</b>), kana (あ), atau arti Indonesia.</p>}
+          {items.length === 0 && <p className="pal-empty">“{q}” belum ketemu. Coba romaji seperti <b>ka</b>, kana seperti <b>あ</b>, atau arti Indonesianya.</p>}
           {items.map((it, i) => (
             <button key={it.key} data-idx={i} className={`pal-item ${i === active ? "on" : ""}`}
               onMouseEnter={() => setActive(i)} onClick={it.run}>
@@ -102,7 +102,7 @@ export default function CommandPalette() {
             </button>
           ))}
         </div>
-        <div className="pal-foot"><kbd>↑</kbd><kbd>↓</kbd> pilih · <kbd>Enter</kbd> buka · <kbd>Esc</kbd> tutup</div>
+        <div className="pal-foot"><kbd>↑</kbd><kbd>↓</kbd> memilih · <kbd>Enter</kbd> membuka · <kbd>Esc</kbd> menutup</div>
       </div>
     </div>
   );

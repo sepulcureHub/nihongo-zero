@@ -22,28 +22,28 @@ export default function ResetPage() {
     const sb = getSupabase();
     if (!sb) { setErr("Supabase belum diset."); return; }
     if (password.length < 6) { setErr("Password minimal 6 karakter."); return; }
-    if (password !== confirm) { setErr("Konfirmasi password nggak sama."); return; }
+    if (password !== confirm) { setErr("Konfirmasi password belum sama."); return; }
     setBusy(true);
     const { error } = await sb.auth.updateUser({ password });
     setBusy(false);
-    if (error) { setErr("Gagal ganti password. Linknya mungkin sudah kedaluwarsa — minta link baru dari halaman masuk."); return; }
+    if (error) { setErr("Password gagal diganti. Tautannya mungkin sudah kedaluwarsa — minta tautan baru dari halaman masuk."); return; }
     setOk(true);
     window.setTimeout(() => { router.replace("/progres"); router.refresh(); }, 1200);
   };
 
   if (enabled && !ready) {
     return (
-      <AuthCard kanji="鍵" title="Nyiapin sesi…" subtitle="Sebentar." footer={<Link href="/login">← Ke halaman masuk</Link>}>
-        <p className="auth-note">Memeriksa link reset lu…</p>
+      <AuthCard kanji="鍵" title="Menyiapkan sesi" subtitle="Sebentar." footer={<Link href="/login">← Ke halaman masuk</Link>}>
+        <p className="auth-note">Memeriksa tautan reset lu…</p>
       </AuthCard>
     );
   }
   if (enabled && !user) {
     return (
-      <AuthCard kanji="失" title="Link reset nggak valid" subtitle="Sesi reset nggak ditemukan."
-        footer={<Link href="/login">← Minta link baru</Link>}>
+      <AuthCard kanji="失" title="Tautan reset tidak berlaku" subtitle="Sesi reset tidak ditemukan."
+        footer={<Link href="/login">← Minta tautan baru</Link>}>
         <p className="auth-err">
-          Link ganti password sudah kedaluwarsa, sudah dipakai, atau dibuka di browser berbeda. Minta link baru dari halaman masuk — buka linknya di browser yang sama.
+          Tautan ganti password sudah kedaluwarsa, sudah dipakai, atau dibuka di browser berbeda. Minta tautan baru dari halaman masuk, lalu buka di browser yang sama.
         </p>
         <Link href="/login" className="btn btn-primary btn-block">Ke halaman masuk →</Link>
       </AuthCard>
@@ -51,7 +51,7 @@ export default function ResetPage() {
   }
 
   return (
-    <AuthCard kanji="鍵" title="Bikin password baru" subtitle="Setelah ini lu langsung masuk ke dashboard."
+    <AuthCard kanji="鍵" title="Buat password baru" subtitle="Setelah ini lu langsung masuk ke dashboard."
       footer={<Link href="/login">← Batal</Link>}>
       <form className="auth-form" onSubmit={submit} noValidate>
         <label className="f">Password baru</label>
@@ -62,7 +62,7 @@ export default function ResetPage() {
         <label className="f">Ulangi password baru</label>
         <input className="inp" type={show ? "text" : "password"} value={confirm} onChange={e => setConfirm(e.target.value)} placeholder="sama seperti di atas" autoComplete="new-password" />
         {err && <p className="auth-err" role="alert">{err}</p>}
-        {ok && <p className="auth-ok" role="status">Password diganti ✓ Ngarahin ke dashboard…</p>}
+        {ok && <p className="auth-ok" role="status">Password sudah diganti ✓ Mengarahkan ke dashboard…</p>}
         <button className="btn btn-primary btn-block" type="submit" disabled={busy || ok}>
           {busy ? "Menyimpan…" : "Simpan password baru →"}
         </button>

@@ -50,12 +50,12 @@ export default function Conversations({ q: qParam, pid: pidParam }: { q: string;
     <Reveal>
       <div className="sec-head"><span className="kanji-badge">語</span>
         <div><h2>Kalimat percakapan — 会話文</h2>
-          <p>Semua contoh kalimat BAB 2 berkumpul di sini. Ketik romaji-nya — sistem otomatis memilih <b>ひらがな</b> buat kata &amp; nama Jepang, dan <b>カタカナ</b> buat kata serapan &amp; nama asing. Nggak perlu pilih aksara lagi. Tambahkan <b>balasan</b> biar jadi dialog A→B yang bisa diputar berurutan.</p></div>
+          <p>Semua contoh kalimat BAB 2 berkumpul di sini. Ketik romaji-nya, sistem memilih <b>ひらがな</b> untuk kata dan nama Jepang serta <b>カタカナ</b> untuk kata serapan dan nama asing. Tambahkan <b>balasan</b> supaya jadi dialog A→B yang bisa diputar berurutan. Menandai ★ sekaligus memasukkan kalimat ke jadwal tinjauan.</p></div>
       </div>
 
       <div className="toolbar">
         <button className="btn btn-primary" onClick={() => setModal({})}>+ Tambah kalimat</button>
-        <input className="inp" style={{ maxWidth: 210 }} value={q} onChange={e => setQ(e.target.value)} placeholder="Cari kalimat / balasan…" aria-label="Cari kalimat" />
+        <input className="inp" style={{ maxWidth: 210 }} value={q} onChange={e => setQ(e.target.value)} placeholder="Cari kalimat atau balasan…" aria-label="Cari kalimat" />
         <select className="inp" style={{ maxWidth: 165 }} value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Urutkan">
           <option value="manual">Urutan lu (drag)</option><option value="az">Romaji A–Z</option><option value="cat">Situasi</option>
         </select>
@@ -75,7 +75,7 @@ export default function Conversations({ q: qParam, pid: pidParam }: { q: string;
       <div className="toolbar" style={{ gap: 6 }}>
         <button className={cat === "all" ? "chip on" : "chip"} onClick={() => setCat("all")}>Semua situasi</button>
         {CONV_CATS.map(c => <button key={c.id} className={cat === c.id ? "chip on" : "chip"} onClick={() => setCat(c.id)}>{c.jp} {c.label}</button>)}
-        <button className={onlyDialog ? "chip on" : "chip"} onClick={() => setOnlyDialog(v => !v)}>🎬 Cuma dialog</button>
+        <button className={onlyDialog ? "chip on" : "chip"} onClick={() => setOnlyDialog(v => !v)}>🎬 Hanya dialog</button>
       </div>
 
       {pid !== "all" && (
@@ -83,7 +83,7 @@ export default function Conversations({ q: qParam, pid: pidParam }: { q: string;
           Filter aktif: <b className="jp" style={{ color: PARTICLE_MAP[pid].color }}>{PARTICLE_MAP[pid].jp}</b> {PARTICLE_MAP[pid].name} · <a href={`/materi?sub=${PARTICLE_MAP[pid].sub}`} style={{ color: "var(--blue)", fontWeight: 700 }}>baca teorinya →</a>
         </p>
       )}
-      {list.length === 0 && <div className="empty">Nggak ada kalimat yang cocok. Coba filter lain, atau tambah kalimat baru.</div>}
+      {list.length === 0 && <div className="empty">Belum ada kalimat yang cocok. Coba filter lain, atau tambahkan kalimat baru.</div>}
 
       <div className="vgrid">
         {list.map(v => {
@@ -118,8 +118,8 @@ export default function Conversations({ q: qParam, pid: pidParam }: { q: string;
                 <span className="chip static" style={{ fontSize: 10, padding: "3px 9px" }}>{CONV_CATS.find(c => c.id === v.cat)?.jp}</span>
                 <span className="grow" />
                 {v.reply && <button className="icon-btn" onClick={() => speakSeq([v.jp, v.reply!.jp])} title="Putar dialog A→B">▶</button>}
-                <button className={`icon-btn ${convKnown[v.id] ? "known-star" : ""}`} onClick={() => toggleConv(v.id)} title={convKnown[v.id] ? "Batalin hafal" : "Tandai hafal + jadwal tinjauan"} aria-pressed={!!convKnown[v.id]}>{convKnown[v.id] ? "★" : "☆"}</button>
-                <button className="icon-btn" onClick={() => setModal({ v })} title="Edit">✎</button>
+                <button className={`icon-btn ${convKnown[v.id] ? "known-star" : ""}`} onClick={() => toggleConv(v.id)} title={convKnown[v.id] ? "Batalkan hafal" : "Tandai hafal dan jadwalkan tinjauan"} aria-pressed={!!convKnown[v.id]}>{convKnown[v.id] ? "★" : "☆"}</button>
+                <button className="icon-btn" onClick={() => setModal({ v })} title="Ubah">✎</button>
                 <button className="icon-btn" onClick={() => del(v)} title="Hapus">🗑</button>
               </div>
               {v.note && <p className="vn">{v.note}</p>}
@@ -161,7 +161,7 @@ function ConvModal({ v, defaultPid, onClose, onDelete }: { v?: Conversation; def
       note: note.trim() || undefined, custom: v ? v.custom : true,
       reply: hasReply ? { jp: rJp.trim(), romaji: rRomaji.trim(), arti: rArti.trim() } : undefined
     });
-    toast(v ? "Kalimat diupdate ✓" : "Kalimat kesimpan ✓");
+    toast(v ? "Kalimat diperbarui ✓" : "Kalimat tersimpan ✓");
     onClose();
   };
   return (
@@ -169,13 +169,13 @@ function ConvModal({ v, defaultPid, onClose, onDelete }: { v?: Conversation; def
       <div className="modal card" role="dialog" aria-modal="true" aria-label="Editor kalimat percakapan" onClick={e => e.stopPropagation()}>
         <div className="modal-head">
           <span className="kanji-badge">語</span>
-          <div><b>{v ? "Edit kalimat" : "Kalimat percakapan baru"}</b><p className="muted" style={{ fontSize: 12 }}>{v ? "Ubah, terus simpan." : "Tambah kalimat lu sendiri"}</p></div>
+          <div><b>{v ? "Ubah kalimat" : "Kalimat percakapan baru"}</b><p className="muted" style={{ fontSize: 12 }}>{v ? "Perbaiki, lalu simpan." : "Tambahkan kalimat lu sendiri"}</p></div>
           <button className="icon-btn close" onClick={onClose} aria-label="Tutup">✕</button>
         </div>
 
         <AutoKanaInput
           romaji={romaji} onRomaji={setRomaji} jp={jp} onJp={setJp}
-          label="Romaji (Hepburn) * — kalimat A" jpLabel="Kalimat Jepang * (otomatis, tetap bisa diedit)"
+          label="Romaji (Hepburn) * — kalimat A" jpLabel="Kalimat Jepang * (terisi otomatis, tetap bisa diubah)"
           placeholder="mis. watashi wa rani desu / evan wa pensil o kaimasu"
           jpPlaceholder="わたしは らにです。" startManual={!!v} autoFocus />
 
@@ -198,7 +198,7 @@ function ConvModal({ v, defaultPid, onClose, onDelete }: { v?: Conversation; def
           {hasReply && (
             <AutoKanaInput
               romaji={rRomaji} onRomaji={setRRomaji} jp={rJp} onJp={setRJp}
-              label="Romaji balasan *" jpLabel="Kalimat balasan Jepang * (otomatis)"
+              label="Romaji balasan *" jpLabel="Kalimat balasan Jepang * (terisi otomatis)"
               placeholder="mis. hajimemashite, tanaka desu" jpPlaceholder="はじめまして、たなかです。"
               startManual={!!v?.reply} playIcon="▶" playTitle="Putar dialog A→B"
               onPlay={() => speakSeq([jp, rJp])} />
@@ -212,7 +212,7 @@ function ConvModal({ v, defaultPid, onClose, onDelete }: { v?: Conversation; def
         </div>
 
         <label className="f">Catatan (opsional)</label>
-        <textarea className="inp" value={note} onChange={e => setNote(e.target.value)} placeholder="mis. dipakai saat kenalan pertama kali" />
+        <textarea className="inp" value={note} onChange={e => setNote(e.target.value)} placeholder="mis. dipakai saat berkenalan pertama kali" />
         <label className="f">Pratinjau kartu</label>
         <div className="preview-card">
           <b className="jp" style={{ fontSize: 18, lineHeight: 1.6 }}>{jp || "わたしは らにです。"}</b>

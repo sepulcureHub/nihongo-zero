@@ -47,7 +47,7 @@ export default function KanaModal() {
           </div>
         </div>
         <div className="mini-card">
-          <p className="mini-label">Cara ingat · mnemonik</p>
+          <p className="mini-label">Cara mengingat</p>
           <p>{k.mnemonic}</p>
         </div>
         <div className="mini-card">
@@ -56,11 +56,11 @@ export default function KanaModal() {
             <button className="word-line" onClick={() => speak(k.word!)}>
               <b>{k.word}</b><span>{k.wordRomaji}</span><em>{k.wordMeaning}</em><span className="word-spk">🔊</span>
             </button>
-          ) : <p className="muted">Aksara kombinasi / jarang berdiri sendiri — dengar bunyinya, terus latih di Aturan Baca.</p>}
+          ) : <p className="muted">Aksara gabungan yang jarang berdiri sendiri. Dengar bunyinya, lalu latih di Aturan Baca.</p>}
         </div>
         <button className={`btn btn-block ${known ? "btn-ok" : "btn-ghost"}`}
           onClick={() => { toggleKana(k.id); if (!known) blip(true); }}>
-          {known ? "✓ Hafal! (klik buat batalin)" : "Tandai hafal"}
+          {known ? "✓ Sudah hafal — klik untuk membatalkan" : "Tandai sudah hafal"}
         </button>
         <div className="modal-nav">
           <button className="btn btn-ghost" onClick={() => openKana(ctx.g, (ctx.i - 1 + list.length) % list.length)} aria-label="Sebelumnya">←</button>

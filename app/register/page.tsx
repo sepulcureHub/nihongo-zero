@@ -18,7 +18,7 @@ const strength = (p: string) => {
   if (/[^A-Za-z0-9]/.test(p)) s++;
   return Math.min(4, s);
 };
-const LABEL = ["Terlalu pendek", "Lemah", "Cukup", "Kuat", "Kuat banget"];
+const LABEL = ["Terlalu pendek", "Lemah", "Cukup", "Kuat", "Sangat kuat"];
 const COLOR = ["var(--danger)", "var(--danger)", "var(--gold)", "var(--green)", "var(--green)"];
 
 export default function RegisterPage() {
@@ -42,20 +42,17 @@ export default function RegisterPage() {
     if (!isSupabaseConfigured()) {
       setErr({
         title: !supabaseStatus.ok ? STATUS_MESSAGE[supabaseStatus.reason].title : "Supabase belum diset",
-        body: !supabaseStatus.ok ? STATUS_MESSAGE[supabaseStatus.reason].body : "Isi .env.local dulu, lalu restart dev server.",
-        action: "Stop dev server, cek .env.local, lalu jalankan ulang npm run dev."
+        body: !supabaseStatus.ok ? STATUS_MESSAGE[supabaseStatus.reason].body : "Isi .env.local dulu, lalu jalankan ulang dev server.",
+        action: "Hentikan dev server, periksa .env.local, lalu jalankan npm run dev lagi."
       });
       return;
     }
     const sb = getSupabase();
-    if (!sb) {
-      setErr({ title: "Supabase belum diset", body: "Isi .env.local dulu." });
-      return;
-    }
-    if (!nama.trim()) { setErr({ title: "Nama panggilan wajib diisi", body: "Buat nampilin nama lu di profil." }); return; }
-    if (!email.trim()) { setErr({ title: "Email wajib diisi", body: "Pakai email aktif — link verifikasi bakal dikirim ke sini." }); return; }
-    if (password.length < 6) { setErr({ title: "Password minimal 6 karakter", body: "Pakai huruf + angka biar lebih kuat." }); return; }
-    if (password !== confirm) { setErr({ title: "Konfirmasi password nggak sama", body: "Ketik ulang password yang sama persis." }); return; }
+    if (!sb) { setErr({ title: "Supabase belum diset", body: "Isi .env.local dulu." }); return; }
+    if (!nama.trim()) { setErr({ title: "Nama panggilan belum diisi", body: "Dipakai untuk menyapa lu di halaman progres." }); return; }
+    if (!email.trim()) { setErr({ title: "Email belum diisi", body: "Pakai email aktif — tautan verifikasi dikirim ke sini." }); return; }
+    if (password.length < 6) { setErr({ title: "Password minimal 6 karakter", body: "Campur huruf dan angka supaya lebih kuat." }); return; }
+    if (password !== confirm) { setErr({ title: "Konfirmasi password belum sama", body: "Ketik ulang password yang sama persis." }); return; }
     setBusy(true);
     const { data, error } = await sb.auth.signUp({
       email: email.trim(),
@@ -69,12 +66,12 @@ export default function RegisterPage() {
       setBusy(false);
       const m = error.message.toLowerCase();
       setErr({
-        title: "Pendaftaran gagal",
+        title: "Pendaftaran belum berhasil",
         body: m.includes("registered") || m.includes("exists")
-          ? "Email ini sudah terdaftar. Coba masuk, atau pakai 'Lupa password'."
+          ? "Email ini sudah terdaftar. Coba masuk, atau pakai opsi lupa password."
           : m.includes("password")
-            ? "Password ditolak Supabase. Pakai minimal 6 karakter dan campur huruf/angka."
-            : error.message ?? "Cek koneksi dan format email, terus coba lagi."
+            ? "Password ditolak Supabase. Pakai minimal 6 karakter dengan campuran huruf dan angka."
+            : error.message ?? "Periksa koneksi dan format email, lalu coba lagi."
       });
       return;
     }
@@ -95,10 +92,10 @@ export default function RegisterPage() {
         footer={<><Link href="/login">← Ke halaman masuk</Link></>}>
         <div className="auth-form">
           <p className="auth-ok">
-            Akun <b>{email}</b> sudah dibuat di Supabase. Kami kirim link verifikasi — buka email lu (cek folder Spam juga), klik linknya, dan lu langsung masuk ke dashboard.
+            Akun <b>{email}</b> sudah dibuat. Kami mengirim tautan verifikasi — buka email lu, cek folder Spam juga, lalu klik tautannya. Setelah itu lu langsung masuk ke dashboard.
           </p>
           <p className="auth-note">
-            Kalau emailnya nggak masuk dalam 2 menit, coba daftar ulang dengan email yang sama — Supabase akan kirim ulang linknya.
+            Kalau dalam dua menit emailnya belum masuk, daftar ulang dengan email yang sama. Supabase akan mengirim tautan baru.
           </p>
           <Link href="/login" className="btn btn-primary btn-block">Ke halaman masuk →</Link>
         </div>
@@ -107,7 +104,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthCard kanji="登録" title="Bikin akun baru" subtitle="Gratis. Progres lu langsung kepisah dari akun lain."
+    <AuthCard kanji="登録" title="Buat akun baru" subtitle="Gratis. Progres lu langsung terpisah dari akun lain."
       footer={<>Sudah punya akun? <Link href="/login">Masuk →</Link></>}>
       <form className="auth-form" onSubmit={submit} noValidate>
         <label className="f">Nama panggilan</label>
@@ -143,10 +140,10 @@ export default function RegisterPage() {
         )}
 
         <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-          {busy ? "Mendaftarkan…" : "Daftar & mulai belajar →"}
+          {busy ? "Mendaftarkan…" : "Daftar dan mulai belajar →"}
         </button>
         <p className="auth-note">
-          Dengan daftar, akun lu tersimpan di <b>Supabase</b> (email + password terenkripsi + nama panggilan). Progres belajar tetap di browser ini, dipisah per akun.
+          Yang tersimpan di <b>Supabase</b> hanya email, password terenkripsi, dan nama panggilan. Progres belajar tersimpan per akun.
         </p>
       </form>
     </AuthCard>

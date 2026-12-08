@@ -50,27 +50,27 @@ function UserMenu() {
             <>
               <p className="mini-label">Mode Demo</p>
               <b className="user-name">Tamu Demo</b>
-              <p className="user-mail">Progres tidak disimpan — hilang saat tab ditutup.</p>
+              <p className="user-mail">Progres tidak disimpan. Habis begitu tab ditutup.</p>
               <button className="btn btn-sm btn-primary btn-block" role="menuitem"
                 onClick={() => { setOpen(false); void signOut("/register"); }}>
-                Daftar akun buat nyimpen progres →
+                Buat akun supaya progres tersimpan →
               </button>
               <button className="btn btn-sm btn-danger btn-block" style={{ marginTop: 8 }} role="menuitem" disabled={busy}
                 onClick={() => { setBusy(true); void signOut(); }}>
-                {busy ? "Keluar…" : "⏻ Keluar dari Demo"}
+                {busy ? "Keluar…" : "⏻ Keluar dari demo"}
               </button>
             </>
           ) : (
             <>
-              <p className="mini-label">Akun masuk</p>
+              <p className="mini-label">Akun yang masuk</p>
               <b className="user-name">{name}</b>
               <p className="user-mail">{user?.email ?? "mode lokal"}</p>
-              <Link href="/progres" className="btn btn-sm btn-block" onClick={() => setOpen(false)} role="menuitem">✎ Ganti nama di Progres</Link>
+              <Link href="/progres" className="btn btn-sm btn-block" onClick={() => setOpen(false)} role="menuitem">✎ Ubah nama panggilan</Link>
               <button className="btn btn-sm btn-danger btn-block" style={{ marginTop: 8 }} role="menuitem" disabled={busy}
                 onClick={() => { setBusy(true); void signOut(); }}>
                 {busy ? "Keluar…" : "⏻ Keluar"}
               </button>
-              <p className="user-note">Progres disimpan per akun di browser ini. Unduh cadangan sebelum pindah device.</p>
+              <p className="user-note">Progres tersimpan di akun lu. Sebelum pindah perangkat, unduh cadangan dulu dari halaman Progres.</p>
             </>
           )}
         </div>
@@ -105,7 +105,7 @@ export default function Shell() {
     try {
       const sv = localStorage.getItem(SIDE_KEY);
       if (sv === "1") open = true; else if (sv === "0") open = false;
-    } catch { /* private mode */ }
+    } catch { /* mode privat */ }
     setSideOpen(open);
     return () => {
       cleanup();
@@ -120,7 +120,7 @@ export default function Shell() {
   }, [sideOpen]);
 
   const toggleSide = () => setSideOpen(o => {
-    try { localStorage.setItem(SIDE_KEY, o ? "0" : "1"); } catch { /* skip */ }
+    try { localStorage.setItem(SIDE_KEY, o ? "0" : "1"); } catch { /* lewati */ }
     return !o;
   });
   const navClick = () => { if (window.innerWidth < 1024) setSideOpen(false); };
@@ -137,15 +137,15 @@ export default function Shell() {
           <span className="brand-t"><b>NIHONGO ZERO</b><small>日本語・ゼロから</small></span>
         </Link>
         {isDemo && <span className="demo-chip">🎮 DEMO</span>}
-        <button className="searchbtn" onClick={() => setPalette(true)} aria-label="Cari kana, kata, kalimat, halaman">
+        <button className="searchbtn" onClick={() => setPalette(true)} aria-label="Cari kana, kata, kalimat, atau halaman">
           <span>🔍</span><span className="searchtxt">Cari kana, kata, kalimat, halaman…</span><kbd>Ctrl K</kbd>
         </button>
         <div className="top-right">
           <Link href="/materi?sub=1.5&deck=review" className={`pill due-pill ${due > 0 ? "hot" : ""}`}
-            title={due > 0 ? `${due} kartu jatuh tempo hari ini` : "Nggak ada tinjauan jatuh tempo"}>
+            title={due > 0 ? `${due} kartu perlu ditinjau hari ini` : "Tidak ada tinjauan yang jatuh tempo"}>
             🗓<b>{due}</b>
           </Link>
-          <span className="pill streak-pill" title="Streak belajar harian">🔥<b>{streak}</b></span>
+          <span className="pill streak-pill" title="Hari belajar berturut-turut">🔥<b>{streak}</b></span>
           <ThemeToggle />
           <Link href="/progres" className="pill" title="Lihat progres"><b>{known}/92</b><span>kana</span></Link>
           <button className={`pillbtn ${audio ? "on" : ""}`} onClick={() => setAudio(!audio)} aria-pressed={audio}
@@ -158,9 +158,9 @@ export default function Shell() {
 
       {isDemo && (
         <div className="demo-banner">
-          <span>🎮 <b>MODE DEMO</b> — semua fitur bisa dicoba, tapi progres <b>tidak disimpan</b> dan hilang saat tab ditutup.</span>
+          <span>🎮 <b>MODE DEMO</b> — semua fitur terbuka, tapi progres <b>tidak disimpan</b> dan hilang saat tab ditutup.</span>
           <button className="demo-banner-link" onClick={() => void signOut("/register")}>
-            Daftar akun buat nyimpen progres →
+            Buat akun supaya progres tersimpan →
           </button>
         </div>
       )}
@@ -179,14 +179,14 @@ export default function Shell() {
         {due > 0 && (
           <Link href="/materi?sub=1.5&deck=review" onClick={navClick} className="side-due">
             <span className="jp">復習</span>
-            <span><b>{due} kartu</b><small>jatuh tempo hari ini</small></span>
+            <span><b>{due} kartu</b><small>perlu ditinjau hari ini</small></span>
             <span className="side-due-go">→</span>
           </Link>
         )}
         <div className="side-card card">
           <Ring pct={pct} size={56} stroke={6} />
           <div><b>{known}/92</b><small>kana hafal</small></div>
-          <p>Fase 1 beres kalau latihan campur stabil <b>90%+</b>. 🔥 Streak <b>{streak}</b> hari.</p>
+          <p>Fase 1 selesai kalau latihan campur sudah stabil di <b>90%+</b>. 🔥 Streak <b>{streak}</b> hari.</p>
         </div>
       </aside>
 
@@ -203,9 +203,9 @@ export default function Shell() {
 export function SiteFooter() {
   return (
     <footer className="footer">
-      <p>Audio: Web Speech API bawaan browser · Akun: Supabase Auth · Progres belajar: localStorage browser ini, dipisah per akun · Romaji: sistem Hepburn ·
-        Dibangun buat pemula Indonesia yang mau kerja ke Jepang — <b className="no-purple">nol ungu</b>.</p>
-      <button className="btn btn-ghost" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑ Balik ke awal</button>
+      <p>Suara memakai Web Speech API bawaan browser · Akun lewat Supabase · Progres belajar tersimpan per akun · Romaji sistem Hepburn ·
+        Dibuat untuk pemula Indonesia yang mau kerja di Jepang — <b className="no-purple">tanpa ungu</b>.</p>
+      <button className="btn btn-ghost" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑ Kembali ke atas</button>
     </footer>
   );
 }

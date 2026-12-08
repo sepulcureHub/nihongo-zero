@@ -47,7 +47,7 @@ export default function Progres() {
       if (!d || typeof d !== "object" || typeof d.memorized !== "object" || !Array.isArray(d.vocab)) throw new Error();
       s.restoreAll(d as Data);
       toast("Cadangan dipulihkan ✓");
-    } catch { toast("File cadangan nggak valid ✗"); }
+    } catch { toast("File cadangan tidak valid ✗"); }
   };
   const doReset = () => {
     const snap = snapshot();
@@ -60,11 +60,11 @@ export default function Progres() {
     <>
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">録</span> Progres · ダッシュボード</p>
-        <h1>Progres lu — semua angka jadi grafik</h1>
-        <p className="lead">Kana, kosakata, partikel, kalimat percakapan, sub-bab yang dibaca, skor kuis, streak, jadwal memori, dan achievement — semuanya dihitung. Nama profil bisa lu ganti sendiri.</p>
+        <h1>Progres lu — kelihatan mana yang kuat, mana yang perlu diulang</h1>
+        <p className="lead">Kana, kosakata, partikel, kalimat percakapan, sub-bab yang sudah dibaca, skor kuis, streak, jadwal tinjauan, dan pencapaian. Semuanya dihitung supaya lu tahu harus mengulang bagian mana. Nama panggilan bisa lu ubah sendiri.</p>
         <div className="head-row">
           <button className="btn" onClick={download}>⇩ Unduh cadangan</button>
-          <button className="btn" onClick={() => fileRef.current?.click()}>⇧ Pulihkan</button>
+          <button className="btn" onClick={() => fileRef.current?.click()}>⇧ Pulihkan cadangan</button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void restore(f); e.target.value = ""; }} />
         </div>
       </Reveal>
@@ -77,12 +77,12 @@ export default function Progres() {
               <span className="lv-badge">Lv {lv.lv}</span>
               {editing
                 ? <input className="inp" style={{ maxWidth: 220 }} value={nameDraft} autoFocus onChange={e => setNameDraft(e.target.value)}
-                    onBlur={saveName} onKeyDown={e => { if (e.key === "Enter") saveName(); if (e.key === "Escape") setEditing(false); }} aria-label="Nama profil" />
-                : <><b>{s.name}</b><button className="icon-btn" onClick={() => { setNameDraft(s.name); setEditing(true); }} aria-label="Ganti nama">✎</button></>}
+                    onBlur={saveName} onKeyDown={e => { if (e.key === "Enter") saveName(); if (e.key === "Escape") setEditing(false); }} aria-label="Nama panggilan" />
+                : <><b>{s.name}</b><button className="icon-btn" onClick={() => { setNameDraft(s.name); setEditing(true); }} aria-label="Ubah nama panggilan">✎</button></>}
             </div>
             <p className="muted" style={{ fontSize: 13 }}>{lv.id} · <span className="jp">{lv.jp}</span> · TINGKAT {lv.lv}</p>
             <p className="mini-label" style={{ marginTop: 12 }}>Penguasaan keseluruhan</p>
-            <p className="muted" style={{ fontSize: 11 }}>kana 40% · kosakata 12% · percakapan 12% · partikel 12% · baca 8% · kuis 16%</p>
+            <p className="muted" style={{ fontSize: 11 }}>kana 40% · kosakata 12% · percakapan 12% · partikel 12% · sub-bab dibaca 8% · kuis 16%</p>
           </div>
           <Ring pct={pct} size={104} stroke={10} color="var(--gold)" />
         </div>
@@ -101,7 +101,7 @@ export default function Progres() {
         <Reveal><StreakTargetCard /></Reveal>
         <Reveal delay={80}>
           <div className="card">
-            <p className="mini-label">Kalender Aktivitas · 16 minggu terakhir</p>
+            <p className="mini-label">Kalender aktivitas · 16 minggu terakhir</p>
             <ActivityCalendar log={s.activityLog} />
             <div className="actcal-legend">
               <span>Sedikit</span>
@@ -125,13 +125,13 @@ export default function Progres() {
 
       <div className="grid g2" style={{ marginTop: 20 }}>
         <Reveal><div className="card">
-          <p className="mini-label">Kosakata &amp; percakapan</p>
+          <p className="mini-label">Kosakata dan percakapan</p>
           <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 12 }}>
             <Ring pct={s.conversations.length ? Math.round(cKnown / s.conversations.length * 100) : 0} size={96} stroke={9} color="var(--teal)" />
             <div>
               <p style={{ fontSize: 13 }}>Kata dihafal <b style={{ color: "var(--teal)" }}>{vKnown}/{s.vocab.length}</b></p>
               <p style={{ fontSize: 13 }}>Kalimat dihafal <b style={{ color: "var(--teal)" }}>{cKnown}/{s.conversations.length}</b></p>
-              <p style={{ fontSize: 13 }} className="muted">Kata buatan <b style={{ color: "var(--gold)" }}>{custom}</b> · kalimat buatan <b style={{ color: "var(--gold)" }}>{cCustom}</b></p>
+              <p style={{ fontSize: 13 }} className="muted">Kata buatan lu <b style={{ color: "var(--gold)" }}>{custom}</b> · kalimat buatan lu <b style={{ color: "var(--gold)" }}>{cCustom}</b></p>
               <p style={{ fontSize: 13 }} className="muted">🎬 Dialog A→B <b style={{ color: "var(--blue)" }}>{cDialog}</b> · Fase 2 <b style={{ color: "var(--green)" }}>{f2}%</b></p>
               <div className="cta-row" style={{ marginTop: 10 }}>
                 <Link href="/kamus" className="btn btn-sm">Kamus →</Link>
@@ -141,10 +141,10 @@ export default function Progres() {
           </div>
         </div></Reveal>
         <Reveal delay={80}><div className="card">
-          <p className="mini-label">Riwayat Skor Latihan</p>
+          <p className="mini-label">Riwayat skor latihan</p>
           {s.runs.length
             ? <AreaChart runs={s.runs} />
-            : <div className="empty">Belum ada riwayat. <Link href="/latihan">Main Latihan dulu →</Link></div>}
+            : <div className="empty">Belum ada riwayat. <Link href="/latihan">Coba satu sesi latihan →</Link></div>}
         </div></Reveal>
       </div>
 
@@ -158,8 +158,8 @@ export default function Progres() {
       </div>
 
       <Reveal><div className="card" style={{ marginTop: 20 }}>
-        <p className="mini-label">Riwayat sesi terakhir</p>
-        {s.runs.length === 0 && <div className="empty">Belum ada sesi — semua grafik nunggu lu main.</div>}
+        <p className="mini-label">Sesi terakhir</p>
+        {s.runs.length === 0 && <div className="empty">Belum ada sesi. Grafik ini akan terisi setelah lu selesai satu latihan.</div>}
         {[...s.runs].slice(-6).reverse().map(r => (
           <div key={r.at} className="sess">
             <span className="when">{fmt.format(r.at)}</span>
@@ -171,16 +171,16 @@ export default function Progres() {
       </div></Reveal>
 
       <Reveal><div className="card danger" style={{ marginTop: 20 }}>
-        <p className="mini-label" style={{ color: "var(--danger)" }}>Zona berbahaya</p>
-        <p className="muted" style={{ fontSize: 13 }}>Hapus semua progres: kana, kata, partikel, kalimat hafal, sub-bab dipahami, <b>kata &amp; kalimat buatan lu</b>, skor, streak, jadwal memori, badge, dan riwayat. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
+        <p className="mini-label" style={{ color: "var(--danger)" }}>Hapus semua progres</p>
+        <p className="muted" style={{ fontSize: 13 }}>Yang terhapus: kana hafal, kata hafal, partikel paham, kalimat hafal, sub-bab dipahami, <b>kata dan kalimat buatan lu</b>, skor latihan, streak, jadwal tinjauan, pencapaian, dan riwayat. Masih bisa dibatalkan lewat notifikasi sesaat setelah menghapus.</p>
         <button className="btn btn-danger" style={{ marginTop: 12 }} onClick={() => setConfirm(true)}>Hapus semua progres</button>
       </div></Reveal>
 
       {confirm && (
         <div className="scrim" onClick={() => setConfirm(false)}>
           <div className="modal card" role="alertdialog" aria-modal="true" aria-label="Konfirmasi hapus" onClick={e => e.stopPropagation()}>
-            <div className="modal-head"><span className="kanji-badge" style={{ background: "linear-gradient(135deg,var(--red),var(--red-deep))", color: "#fff" }}>危</span><b>Yakin hapus semua progres?</b></div>
-            <p className="muted" style={{ fontSize: 13 }}>Semua progres balik ke nol, termasuk kata &amp; kalimat buatan lu. Masih bisa diurungkan lewat toast sebentar setelah hapus.</p>
+            <div className="modal-head"><span className="kanji-badge" style={{ background: "linear-gradient(135deg,var(--red),var(--red-deep))", color: "#fff" }}>危</span><b>Hapus semua progres?</b></div>
+            <p className="muted" style={{ fontSize: 13 }}>Semuanya kembali ke nol, termasuk kata dan kalimat buatan lu. Masih bisa dibatalkan lewat notifikasi sesaat setelah menghapus.</p>
             <div className="cta-row">
               <button className="btn" onClick={() => setConfirm(false)}>Batal</button>
               <button className="btn btn-danger" onClick={doReset}>Ya, hapus semua</button>

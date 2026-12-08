@@ -16,7 +16,7 @@ export default function AppFrame({ children }: { children: ReactNode }) {
       <div className="boot">
         <span className="seal">零</span>
         <p className="jp">読み込み中…</p>
-        <small className="muted">Nyiapin ruang belajar lu</small>
+        <small className="muted">Menyiapkan ruang belajar lu</small>
       </div>
     );
   }

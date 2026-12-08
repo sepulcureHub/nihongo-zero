@@ -26,7 +26,7 @@ export default function KanaTable({ initialRow, initialScript }: { initialRow: s
   return (
     <Reveal>
       <div className="sec-head"><span className="kanji-badge">一</span>
-        <div><h2>Tabel Kana — 五十音 gojūon</h2><p>Klik sel buat dengar bunyi, baca mnemonik, lihat contoh kata, dan tandai hafal. Pakai mode hafalan buat uji diri.</p></div>
+        <div><h2>Tabel Kana — 五十音 gojūon</h2><p>Klik sel mana pun untuk mendengar bunyinya, membaca cara mengingat, melihat contoh kata, dan menandai hafal. Nyalakan mode hafalan untuk menguji diri.</p></div>
       </div>
       <div className="toolbar">
         <div className="seg" role="tablist" aria-label="Pilih aksara">
@@ -35,13 +35,13 @@ export default function KanaTable({ initialRow, initialScript }: { initialRow: s
         </div>
         <label className="ctl-row" style={{ marginLeft: "auto", cursor: "pointer" }}>
           Mode hafalan
-          <button className={`sw ${hideR ? "on" : ""}`} role="switch" aria-checked={hideR} aria-label="Mode hafalan: sembunyikan romaji" onClick={() => setHideR(!hideR)} />
+          <button className={hideR ? "sw on" : "sw"} role="switch" aria-checked={hideR} aria-label="Mode hafalan: sembunyikan romaji" onClick={() => setHideR(!hideR)} />
         </label>
       </div>
       <div className="toolbar" style={{ gap: 6 }}>
-        <button className={`chip ${row === "all" ? "on" : ""}`} onClick={() => setRow("all")}>Semua</button>
+        <button className={row === "all" ? "chip on" : "chip"} onClick={() => setRow("all")}>Semua baris</button>
         {ROWS.map(r => (
-          <button key={r.id} className={`chip ${row === r.id ? "on" : ""}`} onClick={() => setRow(r.id)}>{r.label}</button>
+          <button key={r.id} className={row === r.id ? "chip on" : "chip"} onClick={() => setRow(r.id)}>{r.label}</button>
         ))}
       </div>
       <div className="card">
@@ -69,8 +69,8 @@ export default function KanaTable({ initialRow, initialScript }: { initialRow: s
                     const k = byR[r], on = !!memorized[k.id];
                     return (
                       <button key={k.id} className={`hcell ${on ? (script === "h" ? "on-h" : "on-k") : ""} ${hideR ? "hide-r" : ""}`}
-                        title={`${k.romaji}${on ? " · hafal" : " · belum"}`}
-                        aria-label={`${k.jp} ${k.romaji}${on ? " hafal" : " belum"}`}
+                        title={`${k.romaji}${on ? " · sudah hafal" : " · belum hafal"}`}
+                        aria-label={`${k.jp} ${k.romaji}${on ? " sudah hafal" : " belum hafal"}`}
                         onClick={() => { speak(k.jp); openKana(script, list.findIndex(x => x.id === k.id)); }}>
                         <span className="hc-jp">{k.jp}</span>
                         <span className="hc-r">{k.romaji}</span>
@@ -84,7 +84,7 @@ export default function KanaTable({ initialRow, initialScript }: { initialRow: s
           })}
         </div>
         <p className="muted" style={{ fontSize: 12, marginTop: 14 }}>
-          ● menyala = hafal · klik sel = dengar + detail · Dakuten &amp; yōon ada di <Link href="/materi?sub=1.3" style={{ color: "var(--blue)", fontWeight: 700 }}>Aturan Baca →</Link>
+          Kotak menyala berarti sudah hafal. Klik untuk mendengar sekaligus membuka detail. Dakuten dan yōon ada di <Link href="/materi?sub=1.3" style={{ color: "var(--blue)", fontWeight: 700 }}>Aturan Baca →</Link>
         </p>
       </div>
     </Reveal>

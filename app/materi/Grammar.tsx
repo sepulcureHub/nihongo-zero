@@ -13,18 +13,18 @@ export function ParticleIntro() {
     <Reveal>
       <div className="sec-head"><span className="kanji-badge">文</span>
         <div><h2>Pengantar partikel — 助詞の役割</h2>
-          <p>Peta besar dulu: apa itu partikel, kenapa dia menentukan makna, dan bagaimana sembilan partikel inti saling membagi tugas. Setiap partikel punya sub-bab sendiri di bawah bab ini.</p></div>
+          <p>Peta besarnya dulu: apa itu partikel, kenapa dia menentukan makna, dan bagaimana sembilan partikel inti membagi tugas. Setiap partikel punya sub-bab sendiri.</p></div>
       </div>
 
       <div className="card prose">
-        <p>Dalam bahasa Indonesia, urutan kata yang menentukan makna: &quot;anjing menggigit orang&quot; beda total dari &quot;orang menggigit anjing&quot;. Bahasa Jepang tidak bekerja begitu. Yang menentukan peran sebuah kata adalah <b>partikel</b> — kata kecil yang ditempel di belakangnya. Selama partikelnya benar, urutannya bisa digeser tanpa mengubah makna inti.</p>
-        <p>Itu sebabnya partikel bukan hiasan, tapi <b>rangka kalimat</b>. Kalau lu salah partikel, lawan bicara bisa salah menangkap siapa melakukan apa ke siapa, walaupun semua kosakatanya benar. Sebaliknya, kalau partikel lu tepat, kalimat yang panjang dan bertingkat pun tetap jernih.</p>
-        <p>Sembilan partikel di bab ini membagi tugas dengan cukup rapi: <b>は</b> mengatur topik pembicaraan, <b>が</b> menyorot pelaku, <b>を</b> menandai sasaran tindakan, <b>に</b> menunjuk titik, <b>で</b> menandai panggung dan alat, <b>へ</b> menunjuk arah, <b>と</b> mengikat &quot;dan / dengan&quot;, <b>も</b> menambahkan &quot;juga&quot;, dan <b>の</b> menyambung kata benda. Pegang peta ini, lalu masuk ke sub-bab masing-masing buat detailnya.</p>
-        <p className="muted">Semua contoh kalimat dan percakapan sengaja <b>tidak</b> ditaruh di sub-bab teori. Semuanya berkumpul di <Link href="/materi?sub=2.11" style={{ color: "var(--blue)", fontWeight: 700 }}>Kalimat Percakapan →</Link>. Syarat pakai, kombinasi yang sah dan dilarang, urutan blok, serta prosedur menyusun kalimat ada di <Link href="/materi?sub=2.12" style={{ color: "var(--blue)", fontWeight: 700 }}>Aturan Pemakaian →</Link>. Buat menguji diri, semua latihan ada di <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>halaman Latihan →</Link>.</p>
+        <p>Dalam bahasa Indonesia, urutan kata yang menentukan makna. &quot;Anjing menggigit orang&quot; berbeda total dari &quot;orang menggigit anjing&quot;. Bahasa Jepang tidak bekerja seperti itu. Yang menentukan peran sebuah kata adalah <b>partikel</b> — kata kecil yang menempel di belakangnya. Selama partikelnya tepat, urutannya bisa digeser tanpa mengubah makna inti.</p>
+        <p>Karena itu partikel bukan hiasan, tapi <b>rangka kalimat</b>. Salah partikel membuat lawan bicara bisa salah menangkap siapa melakukan apa ke siapa, walaupun semua kosakatanya benar. Sebaliknya, partikel yang tepat membuat kalimat panjang dan bertingkat tetap jernih.</p>
+        <p>Sembilan partikel di bab ini membagi tugas dengan rapi. <b>は</b> mengatur topik pembicaraan. <b>が</b> menyorot pelaku. <b>を</b> menandai sasaran tindakan. <b>に</b> menunjuk titik. <b>で</b> menandai panggung dan alat. <b>へ</b> menunjuk arah. <b>と</b> mengikat &quot;dan&quot; atau &quot;dengan&quot;. <b>も</b> menambahkan &quot;juga&quot;. <b>の</b> menyambung kata benda. Pegang peta ini, lalu masuk ke sub-bab masing-masing untuk detailnya.</p>
+        <p className="muted">Contoh kalimat sengaja tidak ditaruh di sub-bab teori. Semuanya berkumpul di <Link href="/materi?sub=2.11" style={{ color: "var(--blue)", fontWeight: 700 }}>Kalimat Percakapan →</Link>. Syarat pakai, kombinasi yang sah dan dilarang, urutan blok, serta cara menyusun kalimat ada di <Link href="/materi?sub=2.12" style={{ color: "var(--blue)", fontWeight: 700 }}>Aturan Pemakaian →</Link>. Untuk menguji diri, buka <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>halaman Latihan →</Link>.</p>
       </div>
 
       <div className="toolbar" style={{ marginTop: 18 }}>
-        <span className="chip gold static">Dipahami <b>{known}/9</b></span>
+        <span className="chip gold static">Sudah paham <b>{known}/9</b></span>
         <span className="chip static">{conversations.length} kalimat percakapan</span>
         <Link href="/materi?sub=2.12" className="chip">則 Aturan pemakaian →</Link>
         <Link href="/materi?sub=2.11" className="chip">語 Kalimat percakapan →</Link>
@@ -42,8 +42,8 @@ export function ParticleIntro() {
       </div>
 
       <div className="card" style={{ marginTop: 18 }}>
-        <p className="mini-label">6 pola kalimat — kerangka, bukan contoh</p>
-        <p className="muted" style={{ fontSize: 12 }}>Ini cetakan kalimat. Isinya lu ambil dari sub-bab Kalimat Percakapan, aturan lengkapnya di sub-bab Aturan Pemakaian.</p>
+        <p className="mini-label">Enam pola kalimat — kerangka, bukan contoh</p>
+        <p className="muted" style={{ fontSize: 12 }}>Ini cetakannya. Isinya lu ambil dari sub-bab Kalimat Percakapan, aturan lengkapnya di sub-bab Aturan Pemakaian.</p>
         <div className="ptgrid">
           {PATTERNS.map(pt => (
             <div key={pt.id} className="ptcard">
@@ -98,7 +98,7 @@ export function ParticleDetail({ pid }: { pid: string }) {
 
       <div className="grid g2" style={{ marginTop: 18 }}>
         <div className="card">
-          <p className="mini-label">Beda dengan partikel lain</p>
+          <p className="mini-label">Bedanya dengan partikel lain</p>
           <div className="pd-cmps">
             {p.compare.map(c => (
               <div key={c.other} className="pd-cmp">
@@ -109,12 +109,12 @@ export function ParticleDetail({ pid }: { pid: string }) {
           </div>
         </div>
         <div className="card">
-          <p className="mini-label">Kesalahan yang sering kejadian</p>
+          <p className="mini-label">Kesalahan yang sering terjadi</p>
           <ul className="pd-mist">
             {p.mistakes.map((m, i) => <li key={i}>{m}</li>)}
           </ul>
           <div className="pd-mem">
-            <p className="mini-label">Cara ingat</p>
+            <p className="mini-label">Cara mengingat</p>
             <p>{p.memory}</p>
           </div>
         </div>
@@ -123,8 +123,8 @@ export function ParticleDetail({ pid }: { pid: string }) {
       <div className="card" style={{ marginTop: 18 }}>
         <div className="srs-head" style={{ marginBottom: 0 }}>
           <div style={{ flex: 1, minWidth: 200 }}>
-            <p className="mini-label">Lanjut ke mana?</p>
-            <p className="muted" style={{ fontSize: 12 }}>Ada <b>{count}</b> kalimat percakapan yang memakai partikel ini. Syarat pakai &amp; kombinasi lengkap ada di sub-bab Aturan Pemakaian; semua ujian ada di halaman Latihan.</p>
+            <p className="mini-label">Mau lanjut ke mana?</p>
+            <p className="muted" style={{ fontSize: 12 }}>Ada <b>{count}</b> kalimat percakapan yang memakai partikel ini. Syarat pakai dan kombinasinya ada di sub-bab Aturan Pemakaian, semua ujian ada di halaman Latihan.</p>
           </div>
           <div className="cta-row" style={{ marginTop: 0 }}>
             <Link href="/materi?sub=2.12" className="btn btn-sm">則 Aturan pakai →</Link>
@@ -134,7 +134,7 @@ export function ParticleDetail({ pid }: { pid: string }) {
         </div>
         <button className={`btn btn-block ${done ? "btn-ok" : "btn-primary"}`} style={{ marginTop: 16 }}
           onClick={() => { toggleGrammar(p.id); if (!done) blip(true); }}>
-          {done ? `✓ ${p.jp} udah paham (klik buat batalin)` : `Tandai ${p.jp} paham`}
+          {done ? `✓ ${p.jp} sudah paham — klik untuk membatalkan` : `Tandai ${p.jp} sudah paham`}
         </button>
       </div>
 

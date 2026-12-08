@@ -8,7 +8,7 @@ import { srsDue, srsNext, SRS_BOX_META, SRS_INTERVALS } from "@/lib/srs";
 import { speak, speakSeq, blip } from "@/lib/audio";
 import { Reveal } from "@/components/ui";
 
-type DeckId = "review" | "h" | "k" | "mix" | "vocab" | "grammar" | "conv";
+type DeckId = "review" | "h" | "k" | "mix" | "vocab" | "conv" | "grammar";
 interface FCard {
   id: string; front: string; romaji: string; detail: string; kind: LearnKind;
   word?: string; wordRomaji?: string; wordMeaning?: string; box?: number; reply?: ConvReply;
@@ -19,13 +19,13 @@ const kanaCard = (k: Kana): FCard => ({
   word: k.word, wordRomaji: k.wordRomaji, wordMeaning: k.wordMeaning
 });
 const DECKS: { id: DeckId; label: string; jp: string; desc: string }[] = [
-  { id: "review", label: "Tinjauan Hari Ini", jp: "復習", desc: "Kartu jatuh tempo — jadwal otomatis" },
+  { id: "review", label: "Tinjauan Hari Ini", jp: "復習", desc: "Kartu yang jatuh tempo, terjadwal otomatis" },
   { id: "h", label: "Hiragana", jp: "ひらがな", desc: "46 kana dasar" },
   { id: "k", label: "Katakana", jp: "カタカナ", desc: "46 kana dasar" },
   { id: "mix", label: "Campur", jp: "混合", desc: "92 kana dasar" },
   { id: "vocab", label: "Kosakata", jp: "語", desc: "Semua kata di Kamus" },
-  { id: "conv", label: "Percakapan", jp: "会話", desc: "Kalimat + balasan dialog" },
-  { id: "grammar", label: "Partikel", jp: "助詞", desc: "9 partikel inti + aturannya" }
+  { id: "conv", label: "Percakapan", jp: "会話", desc: "Kalimat dan balasan dialog" },
+  { id: "grammar", label: "Partikel", jp: "助詞", desc: "Sembilan partikel inti dan aturannya" }
 ];
 const fmtDay = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
 
@@ -116,7 +116,7 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
     <Reveal>
       <div className="sec-head"><span className="kanji-badge">四</span>
         <div><h2>Flashcard — 暗記カード</h2>
-          <p>Tebak dalam hati, balik kartu, nilai jujur. Yang &quot;belum&quot; diulang sampai hafal. Kartu hafal naik kotak Leitner dan dijadwal ulang otomatis — termasuk kalimat percakapan. Keyboard: <kbd>Spasi</kbd> balik, <kbd>←</kbd> belum, <kbd>→</kbd> hafal.</p></div>
+          <p>Tebak dalam hati, buka kartunya, lalu nilai dengan jujur. Yang dijawab belum akan diulang sampai hafal. Kartu yang hafal naik tingkat dan dijadwalkan ulang otomatis. Keyboard: <kbd>Spasi</kbd> buka, <kbd>←</kbd> belum, <kbd>→</kbd> hafal.</p></div>
       </div>
 
       {phase === "setup" && (
@@ -137,7 +137,7 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
           </div>
           {reviewCards.length === 0 && (
             <div className="empty" style={{ marginTop: 16 }}>
-              Nggak ada tinjauan jatuh tempo sekarang. {nextDue > 0 ? <>Jadwal berikutnya <b>{fmtDay.format(nextDue)}</b>.</> : <>Tandai kana, kata, partikel, atau kalimat hafal dulu biar masuk jadwal.</>}
+              Belum ada tinjauan yang jatuh tempo. {nextDue > 0 ? <>Jadwal berikutnya <b>{fmtDay.format(nextDue)}</b>.</> : <>Tandai kana, kata, partikel, atau kalimat sebagai hafal supaya masuk jadwal.</>}
             </div>
           )}
         </>
@@ -154,16 +154,16 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
             <span className="fill" style={{ width: `${total ? done / total * 100 : 0}%`, background: "linear-gradient(90deg,var(--green),var(--teal))" }} />
           </span>
           <div className="fc">
-            <div className={`fc-in ${flip ? "flip" : ""} ${cur.kind === "conv" ? "tall" : ""}`} onClick={() => setFlip(f => !f)} role="button" aria-label="Balik kartu" tabIndex={0}
+            <div className={`fc-in ${flip ? "flip" : ""} ${cur.kind === "conv" ? "tall" : ""}`} onClick={() => setFlip(f => !f)} role="button" aria-label="Buka kartu" tabIndex={0}
               onKeyDown={e => { if (e.key === "Enter") setFlip(f => !f); }}>
               <div className="fc-face fc-front">
-                {meta && <span className="fc-box" style={{ color: meta.color, borderColor: meta.color }}>Kotak {cur.box} · {meta.label}</span>}
+                {meta && <span className="fc-box" style={{ color: meta.color, borderColor: meta.color }}>Tingkat {cur.box} · {meta.label}</span>}
                 <span className={cur.kind === "conv" ? "fj sent" : "fj"}>{cur.front}</span>
                 <button className="btn btn-sm" onClick={e => { e.stopPropagation(); speak(cur.front); }}>🔊 Dengar</button>
-                <p className="muted" style={{ fontSize: 11 }}>tebak dulu… <kbd>Spasi</kbd> buat balik</p>
+                <p className="muted" style={{ fontSize: 11 }}>tebak dulu… <kbd>Spasi</kbd> untuk membuka</p>
               </div>
               <div className="fc-face fc-back">
-                {meta && <span className="fc-box" style={{ color: meta.color, borderColor: meta.color }}>Kotak {cur.box} → {Math.min(5, cur.box! + 1)} · {SRS_INTERVALS[Math.min(4, cur.box!)]} hari</span>}
+                {meta && <span className="fc-box" style={{ color: meta.color, borderColor: meta.color }}>Tingkat {cur.box} → {Math.min(5, cur.box! + 1)} · {SRS_INTERVALS[Math.min(4, cur.box!)]} hari</span>}
                 <span className="fr" style={cur.kind === "conv" ? { fontSize: 17 } : undefined}>{cur.romaji}</span>
                 <p className={`fc-detail ${cur.kind === "vocab" || cur.kind === "conv" ? "vocab" : ""}`}>{cur.detail}</p>
                 {cur.kind === "kana" && cur.word && (
@@ -182,8 +182,8 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
             </div>
           </div>
           <div className="fc-btns">
-            <button className="btn" disabled={!flip} onClick={() => rate(false)} style={{ borderColor: "var(--warn)", color: "var(--warn)" }}>← Belum (kotak 1)</button>
-            <button className="btn btn-ok" disabled={!flip} onClick={() => rate(true)}>Hafal → (naik kotak)</button>
+            <button className="btn" disabled={!flip} onClick={() => rate(false)} style={{ borderColor: "var(--warn)", color: "var(--warn)" }}>← Belum (tingkat 1)</button>
+            <button className="btn btn-ok" disabled={!flip} onClick={() => rate(true)}>Hafal → (naik tingkat)</button>
           </div>
         </div>
       )}
@@ -191,9 +191,9 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
       {phase === "done" && (
         <div className="card" style={{ textAlign: "center", padding: 36 }}>
           <p style={{ fontSize: 44 }}>{scope === "review" ? "🗓️" : "🎉"}</p>
-          <h2>{scope === "review" ? "Tinjauan selesai — jadwal diperbarui!" : "Sesi kelar — semua kartu hafal!"}</h2>
+          <h2>{scope === "review" ? "Tinjauan selesai — jadwal sudah diperbarui" : "Sesi selesai — semua kartu hafal"}</h2>
           <p className="muted" style={{ marginTop: 8 }}>
-            Sesi flashcard ke-<b style={{ color: "var(--gold)" }}>{flashSessions}</b> kesimpan. {done} kartu hafal, {again}× diulang.
+            Sesi flashcard ke-<b style={{ color: "var(--gold)" }}>{flashSessions}</b> tersimpan. {done} kartu hafal, {again} kali diulang.
             {nextDue > 0 && <> Tinjauan berikutnya <b style={{ color: "var(--teal)" }}>{fmtDay.format(nextDue)}</b>.</>}
           </p>
           <div className="cta-row" style={{ justifyContent: "center" }}>

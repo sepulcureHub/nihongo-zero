@@ -8,8 +8,8 @@ export default function KamusClient() {
     <>
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">辞</span> Kamus · 辞書</p>
-        <h1>Kamus — kata inti + buatan lu</h1>
-        <p className="lead">Tambah atau edit kata: ketik romaji-nya aja, huruf Jepangnya <b>keisi otomatis</b> — sistem memilih <b>ひらがな</b> buat kata &amp; nama Jepang, dan <b>カタカナ</b> buat kata serapan &amp; nama asing. Nggak ada pilihan aksara lagi, tapi tiap kata tetap bisa lu ganti sendiri. ✎ buat edit, 🗑 buat hapus (bisa di-undo), semua langsung kesimpan. Kata yang lu tandai ★ masuk jadwal tinjauan Leitner dan kehitung di Progres.</p>
+        <h1>Kamus — kata siap pakai, plus kata lu sendiri</h1>
+        <p className="lead">Ketik romaji-nya, huruf Jepangnya terisi otomatis. Sistem memilih <b>ひらがな</b> untuk kata dan nama Jepang, serta <b>カタカナ</b> untuk kata serapan dan nama asing. Setiap kata tetap bisa lu ganti aksaranya sendiri. ✎ untuk mengubah, 🗑 untuk menghapus dan masih bisa dibatalkan. Kata yang lu tandai ★ masuk jadwal tinjauan dan ikut terhitung di Progres.</p>
         <div className="head-row">
           <span className="chip static">mizu → <b className="jp">みず</b></span>
           <span className="chip static">rani → <b className="jp">らに</b></span>

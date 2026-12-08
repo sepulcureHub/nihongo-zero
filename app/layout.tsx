@@ -6,7 +6,7 @@ import Toasts from "@/components/Toasts";
 
 export const metadata: Metadata = {
   title: "NIHONGO ZERO — Belajar Bahasa Jepang dari Nol",
-  description: "Dari nol banget sampai siap kerja ke Jepang. Fase 1: 208 kana lewat dengar, tulis, flashcard, dan kuis. Fase 2: 9 partikel inti + aturan pemakaian + kalimat percakapan. Dilengkapi SRS Leitner, streak harian, dan achievement."
+  description: "Belajar bahasa Jepang dari nol sampai siap kerja di Jepang. Mulai dari 208 kana, lanjut ke partikel dan kalimat percakapan. Ada jadwal tinjauan biar nggak lupa, plus catatan progres yang jujur."
 };
 export const viewport: Viewport = { themeColor: "#f4efe4", width: "device-width", initialScale: 1 };
 

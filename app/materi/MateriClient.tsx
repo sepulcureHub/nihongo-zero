@@ -16,15 +16,15 @@ import WritePractice from "./WritePractice";
 import Flashcards from "./Flashcards";
 
 export const SUBS = [
-  { id: "1.1", code: "BAB 1 · SUB 1.1", kanji: "零", title: "Pengenalan 3 Huruf", desc: "Kenapa hiragana & katakana wajib duluan, dan kanji nyusul belakangan." },
-  { id: "1.2", code: "BAB 1 · SUB 1.2", kanji: "一", title: "Tabel Kana", desc: "五十音 gojūon — klik sel buat dengar, baca mnemonik, tandai hafal." },
-  { id: "1.3", code: "BAB 1 · SUB 1.3", kanji: "二", title: "Aturan Baca", desc: "Dakuten, yōon, sokuon, vokal panjang, partikel spesial, kana kembar." },
-  { id: "1.4", code: "BAB 1 · SUB 1.4", kanji: "三", title: "Latihan Menulis", desc: "書き練習 — trace di kanvas, kecilin opacity, tulis dari ingatan." },
-  { id: "1.5", code: "BAB 1 · SUB 1.5", kanji: "四", title: "Flashcard", desc: "暗記カード — tebak, balik, nilai jujur + jadwal tinjauan Leitner." },
-  { id: "2.1", code: "BAB 2 · SUB 2.1", kanji: "文", title: "Pengantar Partikel", desc: "Peta besar 9 partikel + 6 pola kalimat. Tanpa contoh kalimat." },
+  { id: "1.1", code: "BAB 1 · SUB 1.1", kanji: "零", title: "Pengenalan 3 Huruf", desc: "Kenapa hiragana dan katakana harus lebih dulu, dan kanji menyusul." },
+  { id: "1.2", code: "BAB 1 · SUB 1.2", kanji: "一", title: "Tabel Kana", desc: "五十音 gojūon. Klik sel untuk mendengar, membaca cara ingat, dan menandai hafal." },
+  { id: "1.3", code: "BAB 1 · SUB 1.3", kanji: "二", title: "Aturan Baca", desc: "Dakuten, yōon, sokuon, vokal panjang, partikel khusus, dan kana kembar." },
+  { id: "1.4", code: "BAB 1 · SUB 1.4", kanji: "三", title: "Latihan Menulis", desc: "書き練習. Trace di kanvas, kecilkan opacity, tulis dari ingatan." },
+  { id: "1.5", code: "BAB 1 · SUB 1.5", kanji: "四", title: "Flashcard", desc: "暗記カード. Tebak, buka, nilai jujur. Sekaligus jadwal tinjauan Leitner." },
+  { id: "2.1", code: "BAB 2 · SUB 2.1", kanji: "文", title: "Pengantar Partikel", desc: "Peta sembilan partikel dan enam pola kalimat. Tanpa contoh kalimat." },
   ...PARTICLES.map(p => ({ id: p.sub, code: `BAB 2 · SUB ${p.sub}`, kanji: p.jp, title: `${p.jp} — ${p.name}`, desc: p.role })),
-  { id: "2.11", code: "BAB 2 · SUB 2.11", kanji: "語", title: "Kalimat Percakapan", desc: "会話文 — semua contoh kalimat + dialog, bisa ditambah & diedit." },
-  { id: "2.12", code: "BAB 2 · SUB 2.12", kanji: "則", title: "Aturan Pemakaian", desc: "助詞の規則 — syarat pakai, kombinasi, urutan blok, prosedur menyusun kalimat." }
+  { id: "2.11", code: "BAB 2 · SUB 2.11", kanji: "語", title: "Kalimat Percakapan", desc: "会話文. Semua contoh kalimat dan dialog, bisa lu tambah dan ubah sendiri." },
+  { id: "2.12", code: "BAB 2 · SUB 2.12", kanji: "則", title: "Aturan Pemakaian", desc: "助詞の規則. Syarat pakai, kombinasi, urutan blok, dan cara menyusun kalimat." }
 ];
 export const CHAPTERS = [
   { id: "bab1", label: "BAB 1", title: "Hiragana & Katakana", jp: "仮名", ids: BAB1_IDS },
@@ -40,15 +40,15 @@ function SubReadBar({ sub, title }: { sub: string; title: string }) {
   return (
     <div className="subread">
       <div className="subread-t">
-        <p className="mini-label" style={{ marginBottom: 4 }}>Progres baca · {bab.label}</p>
-        <b>{read}/{bab.ids.length} sub-bab dipahami</b>
+        <p className="mini-label" style={{ marginBottom: 4 }}>Sudah dibaca · {bab.label}</p>
+        <b>{read} dari {bab.ids.length} sub-bab ditandai paham</b>
         <span className="track" style={{ marginTop: 8 }}>
           <span className="fill" style={{ width: `${pct}%`, background: "linear-gradient(90deg,var(--teal),var(--green))" }} />
         </span>
       </div>
       <button className={`btn ${done ? "btn-ok" : "btn-primary"}`}
         onClick={() => { toggleSubRead(sub); if (!done) blip(true); }}>
-        {done ? `✓ "${title}" udah dipahami` : `Tandai "${title}" dipahami`}
+        {done ? `✓ "${title}" sudah paham` : `Tandai "${title}" sudah paham`}
       </button>
     </div>
   );
@@ -80,15 +80,15 @@ export default function MateriClient() {
   return (
     <>
       <Reveal className="page-head">
-        <p className="eyebrow"><span className="kanji-badge">材</span> Materi · 章と節 — Bab &amp; Sub-bab</p>
-        <h1>Materi — kurikulum Bab &amp; Sub-bab</h1>
+        <p className="eyebrow"><span className="kanji-badge">材</span> Materi · 章と節</p>
+        <h1>Materi — tersusun per bab dan sub-bab</h1>
         <div className="head-row">
           <span className="chip static">2 bab · {SUBS.length} sub-bab</span>
           <span className="chip gold static">Kana <b>{known}/92</b></span>
           <span className="chip green static">Partikel <b>{gKnown}/9</b></span>
           <span className="chip blue static">{activeBab.label} · {active.title}</span>
         </div>
-        <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>Halaman ini murni materi. Semua ujian, drill, dan kuis ada di <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>halaman Latihan →</Link></p>
+        <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>Halaman ini khusus materi. Semua kuis dan latihan ada di <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>halaman Latihan →</Link></p>
       </Reveal>
 
       <nav className="chapter-nav" aria-label="Navigasi bab dan sub-bab" ref={navRef}>

@@ -6,20 +6,20 @@ import { baseKnown, fase2Pct } from "@/lib/stats";
 import { Reveal } from "@/components/ui";
 
 const PHASES: { no: string; title: string; jp: string; body: ReactNode; items?: ReactNode[] }[] = [
-  { no: "FASE 01", title: "Kana: Hiragana + Katakana", jp: "仮名",
-    body: <>92 kana dasar + dakuten + yōon + aturan baca. Selesai kalau latihan campur udah stabil di <b>90%+</b>.</> },
-  { no: "FASE 02", title: "Kosakata & tata bahasa dasar", jp: "文法",
-    body: <>Fondasi kalimat sehari-hari. <b>9 partikel inti</b>, <b>aturan pemakaian</b>, dan <b>kalimat percakapan berdialog</b> udah kebuka di Materi BAB 2. Progres fase ini dihitung dari partikel yang dipahami, kalimat yang dihafal, dan sub-bab yang lu tandai paham.</>,
-    items: ["9 partikel inti: は・が・を・に・で・へ・と・も・の", "Aturan pemakaian: syarat pakai, kombinasi, urutan blok, 7 langkah menyusun kalimat", "Kalimat percakapan + dialog A→B yang bisa diputar dan ditambah sendiri", "Pola です/ます dan konjugasi dasar — menyusul", "Angka, jam, tanggal, counter (〜つ・〜人・〜枚) — menyusul", "Kata kerja ます／ません／ました + bentuk て — menyusul", "±300 kosakata harian & 30 kanji pertama — menyusul"] },
-  { no: "FASE 03", title: "Target tes: JFT-Basic / JLPT N5–N4", jp: "試験対策",
-    body: <><b>JFT-Basic (A2)</b> dipakai buat jalur Tokutei Ginō; <b>JLPT N5–N4</b> buat banyak program kerja &amp; sekolah.</>,
-    items: ["Drill soal per bagian + pembahasan", "Simulasi ujian dengan timer", "Latihan listening bertingkat", "Analisis kelemahan otomatis dari riwayat salah"] },
+  { no: "FASE 01", title: "Kana: Hiragana dan Katakana", jp: "仮名",
+    body: <>92 kana dasar, dakuten, yōon, dan aturan baca. Selesai kalau latihan campur sudah stabil di <b>90%+</b>.</> },
+  { no: "FASE 02", title: "Kosakata dan tata bahasa dasar", jp: "文法",
+    body: <>Fondasi kalimat sehari-hari. <b>Sembilan partikel inti</b>, <b>aturan pemakaian</b>, dan <b>kalimat percakapan berdialog</b> sudah terbuka di Materi BAB 2. Progres fase ini dihitung dari partikel yang dipahami, kalimat yang dihafal, dan sub-bab yang lu tandai paham.</>,
+    items: ["Sembilan partikel inti: は・が・を・に・で・へ・と・も・の", "Aturan pemakaian: syarat pakai, kombinasi, urutan blok, tujuh langkah menyusun kalimat", "Kalimat percakapan dan dialog A→B yang bisa diputar serta ditambah sendiri", "Pola です/ます dan konjugasi dasar — menyusul", "Angka, jam, tanggal, dan counter (〜つ・〜人・〜枚) — menyusul", "Kata kerja ます／ません／ました dan bentuk て — menyusul", "Sekitar 300 kosakata harian dan 30 kanji pertama — menyusul"] },
+  { no: "FASE 03", title: "Target tes: JFT-Basic atau JLPT N5–N4", jp: "試験対策",
+    body: <><b>JFT-Basic (A2)</b> dipakai untuk jalur Tokutei Ginō. <b>JLPT N5–N4</b> dipakai banyak program kerja dan sekolah.</>,
+    items: ["Drill soal per bagian dengan pembahasan", "Simulasi ujian memakai timer", "Latihan listening bertingkat", "Analisis kelemahan otomatis dari riwayat soal yang salah"] },
   { no: "FASE 04", title: "Jalur kerja ke Jepang", jp: "特定技能・技能実習",
-    body: <>Bedah visa dan syarat nyata, bukan mitos agen.</>,
-    items: [<><b>Tokutei Ginō</b> (特定技能) — 12 sektor, tes skill + JFT</>, <><b>Ginō Jisshū</b> (技能実習) — magang teknis, plus-minusnya</>, <><b>Gijinkoku</b> (技術・人文知識・国際業務) — jalur lulusan D3/S1</>, "Dokumen, biaya realistis, dan cara cek agen resmi"] },
-  { no: "FASE 05", title: "Survival kerja & budaya", jp: "報連相",
-    body: <>Bahasa Jepang yang dipakai di tempat kerja, bukan di buku teks.</>,
-    items: [<><b>Hōrensō</b> (報連相): lapor — kabar — konsultasi</>, "Keigo dasar: sonkeigo & kenjōgo yang kepakai", "Etika wawancara (mensetsu) dan jikoshōkai", "Kehidupan sehari-hari: bank, apartemen, rumah sakit"] }
+    body: <>Membedah visa dan syarat nyata, bukan mitos agen.</>,
+    items: [<><b>Tokutei Ginō</b> (特定技能) — 12 sektor, tes skill dan JFT</>, <><b>Ginō Jisshū</b> (技能実習) — magang teknis, plus dan minusnya</>, <><b>Gijinkoku</b> (技術・人文知識・国際業務) — jalur lulusan D3 atau S1</>, "Dokumen, biaya realistis, dan cara memeriksa agen resmi"] },
+  { no: "FASE 05", title: "Bertahan di tempat kerja", jp: "報連相",
+    body: <>Bahasa Jepang yang dipakai di tempat kerja, bukan yang ada di buku teks.</>,
+    items: [<><b>Hōrensō</b> (報連相): lapor, kabari, konsultasi</>, "Keigo dasar: sonkeigo dan kenjōgo yang benar-benar terpakai", "Etika wawancara (mensetsu) dan jikoshōkai", "Kehidupan sehari-hari: bank, apartemen, rumah sakit"] }
 ];
 export default function KeJepang() {
   const [open, setOpen] = useState(0);
@@ -34,8 +34,8 @@ export default function KeJepang() {
     <>
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">道</span> Peta Jalan · 日本への道</p>
-        <h1>Dari nol → kerja ke Jepang — ini rutenya</h1>
-        <p className="lead">Fase 1 dan <b>fase 2 udah kebuka</b>. Tetap urut: fondasi kana yang goyah bikin semua fase setelahnya lambat. Klik tiap fase buat lihat isinya.</p>
+        <h1>Dari nol sampai kerja di Jepang — ini rutenya</h1>
+        <p className="lead">Fase 1 dan <b>fase 2 sudah terbuka</b>. Tetap urut: fondasi kana yang goyah membuat semua fase setelahnya lebih lambat. Klik tiap fase untuk melihat isinya.</p>
       </Reveal>
       <div className="grid" style={{ gap: 12 }}>
         {PHASES.map((p, i) => {
@@ -47,7 +47,7 @@ export default function KeJepang() {
                 <button className="phase-head" onClick={() => setOpen(open === i ? -1 : i)} aria-expanded={open === i}>
                   <div><p className="phase-no">{p.no}</p>
                     {active
-                      ? <span className="chip green static" style={{ fontSize: 10 }}>AKTIF{i === 1 ? " · SEBAGIAN DIBUKA" : " · LU DI SINI"}</span>
+                      ? <span className="chip green static" style={{ fontSize: 10 }}>{i === 1 ? "TERBUKA SEBAGIAN" : "SEDANG BERJALAN"}</span>
                       : <span className="chip static" style={{ fontSize: 10 }}>MENYUSUL</span>}
                   </div>
                   <div className="phase-title"><b>{p.title}</b><span>{p.jp}</span></div>
@@ -76,9 +76,9 @@ export default function KeJepang() {
       <Reveal delay={120}>
         <div className="card closing seigaiha" style={{ marginTop: 20 }}>
           <span className="seal">零</span>
-          <h2>Gerbangnya masih jauh, tapi jalannya lurus.</h2>
-          <p className="muted" style={{ maxWidth: 560, margin: "10px auto 0", fontSize: 14 }}>Setiap kana yang lu hafal hari ini adalah satu anak tangga. Nggak ada jalan pintas — tapi ada jalan yang efisien, dan lu lagi di jalurnya.</p>
-          <p className="ganbatte jp">がんばって！<small>ganbatte · semangat!</small></p>
+          <h2>Tujuannya masih jauh, tapi jalannya lurus.</h2>
+          <p className="muted" style={{ maxWidth: 560, margin: "10px auto 0", fontSize: 14 }}>Setiap kana yang lu hafal hari ini adalah satu anak tangga. Tidak ada jalan pintas, tapi ada jalan yang efisien — dan lu sedang di jalur itu.</p>
+          <p className="ganbatte jp">がんばって！<small>ganbatte · semangat</small></p>
           <p className="kotowaza jp">継続は力なり。</p>
         </div>
       </Reveal>
