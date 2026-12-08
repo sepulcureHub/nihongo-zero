@@ -9,6 +9,22 @@ import { schedule, SRS_MAX, srsMature, type SrsCard } from "./srs";
 import { BADGES, type BadgeCtx } from "./badges";
 
 export type LearnKind = "kana" | "vocab" | "grammar" | "conv" | "extra" | "kanji";
+export type Density = "cozy" | "compact";
+export type FontSize = "s" | "m" | "l";
+export interface Prefs {
+  fontSize: FontSize; density: Density; reduceMotion: boolean; sidebarDefault: boolean;
+  speechRate: number; speechPitch: number; blip: boolean;
+  quizCount: number; quizTimed: boolean; quizSeconds: number; quizPalette: boolean; quizAutoAudio: boolean;
+  showRomaji: boolean; defaultScript: "h" | "k"; deckDefault: string;
+  reviewLimit: number; srsIntervals: number[];
+}
+export const DEFAULT_PREFS: Prefs = {
+  fontSize: "m", density: "cozy", reduceMotion: false, sidebarDefault: true,
+  speechRate: 0.82, speechPitch: 1, blip: true,
+  quizCount: 10, quizTimed: false, quizSeconds: 8, quizPalette: true, quizAutoAudio: true,
+  showRomaji: true, defaultScript: "h", deckDefault: "h",
+  reviewLimit: 0, srsIntervals: [1, 3, 7, 14, 30]
+};
 export interface QuizRun { at: number; pct: number; correct: number; total: number; mode: string; streak: number }
 export interface Data {
   memorized: Record<string, 1>; vocab: Vocab[]; vocabKnown: Record<string, 1>;
@@ -16,7 +32,7 @@ export interface Data {
   activityLog: Record<string, number>; dailyTarget: number; unlockedBadges: string[];
   srs: Record<string, SrsCard>; grammarKnown: Record<string, 1>;
   conversations: Conversation[]; convKnown: Record<string, 1>; subRead: Record<string, 1>;
-  extraKnown: Record<string, 1>; kanjiKnown: Record<string, 1>;
+  extraKnown: Record<string, 1>; kanjiKnown: Record<string, 1>; prefs: Prefs;
 }
 interface Actions {
   toggleKana(id: string): void; toggleVocab(id: string): void; toggleGrammar(id: string): void; toggleConv(id: string): void;
@@ -27,22 +43,38 @@ interface Actions {
   reorderConv(from: string, to: string): void;
   addRun(r: QuizRun): void; addFlash(n?: number): void; setName(n: string): void; setAudio(a: boolean): void;
   setDailyTarget(n: number): void; checkBadges(): void;
+  setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): void; resetPrefs(): void; resetPrefGroup(keys: (keyof Prefs)[]): void;
   srsGrade(id: string, ok: boolean): void; markLearned(id: string, kind: LearnKind): void;
   migrateSrs(): void; migrateConv(): void;
   resetAll(): void; restoreAll(d: Data): void;
 }
+const freshPrefs = (): Prefs => ({ ...DEFAULT_PREFS, srsIntervals: [...DEFAULT_PREFS.srsIntervals] });
 const initial: Data = {
   memorized: {}, vocab: SEED_VOCAB, vocabKnown: {}, runs: [], flashSessions: 0,
   name: "Pembelajar", audio: true, activityLog: {}, dailyTarget: 10, unlockedBadges: [], srs: {}, grammarKnown: {},
-  conversations: SEED_CONVERSATIONS, convKnown: {}, subRead: {}, extraKnown: {}, kanjiKnown: {}
+  conversations: SEED_CONVERSATIONS, convKnown: {}, subRead: {}, extraKnown: {}, kanjiKnown: {}, prefs: freshPrefs()
 };
 const del = <T,>(m: Record<string, T>, id: string) => { const n = { ...m }; delete n[id]; return n; };
 const bumpLog = (log: Record<string, number>, n: number): Record<string, number> => {
   const t = todayKey();
   return { ...log, [t]: (log[t] ?? 0) + n };
 };
-const enrol = (srs: Record<string, SrsCard>, id: string, box = 1): Record<string, SrsCard> =>
-  ({ ...srs, [id]: { box, due: schedule(box) } });
+const enrol = (srs: Record<string, SrsCard>, id: string, box = 1, iv: number[] = DEFAULT_PREFS.srsIntervals): Record<string, SrsCard> =>
+  ({ ...srs, [id]: { box, due: schedule(box, Date.now(), iv) } });
+const cleanPrefs = (p?: Partial<Prefs>): Prefs => {
+  const m = { ...DEFAULT_PREFS, ...(p ?? {}) };
+  const iv = Array.isArray(m.srsIntervals) && m.srsIntervals.length === 5
+    ? m.srsIntervals.map(n => Math.min(90, Math.max(1, Math.round(Number(n) || 1))))
+    : [...DEFAULT_PREFS.srsIntervals];
+  return {
+    ...m, srsIntervals: iv,
+    speechRate: Math.min(1.3, Math.max(0.5, Number(m.speechRate) || 0.82)),
+    speechPitch: Math.min(1.4, Math.max(0.7, Number(m.speechPitch) || 1)),
+    quizSeconds: Math.min(30, Math.max(3, Math.round(Number(m.quizSeconds) || 8))),
+    quizCount: [10, 15, 20].includes(Number(m.quizCount)) ? Number(m.quizCount) : 10,
+    reviewLimit: [0, 10, 20, 30, 50].includes(Number(m.reviewLimit)) ? Number(m.reviewLimit) : 0
+  };
+};
 
 export interface Toast { id: number; msg: string; undo?: () => void }
 interface UI {
@@ -71,9 +103,10 @@ export const useUI = create<UI>((set, get) => ({
 export const useStore = create<Data & Actions>()(persist((set, get) => {
   const mark = (field: "memorized" | "vocabKnown" | "grammarKnown" | "convKnown" | "extraKnown" | "kanjiKnown", id: string) => {
     const marking = !get()[field][id];
+    const iv = get().prefs.srsIntervals;
     set(s => ({
       [field]: marking ? { ...s[field], [id]: 1 as const } : del(s[field], id),
-      srs: marking ? enrol(s.srs, id) : del(s.srs, id),
+      srs: marking ? enrol(s.srs, id, 1, iv) : del(s.srs, id),
       activityLog: marking ? bumpLog(s.activityLog, 1) : s.activityLog
     }));
     if (marking) get().checkBadges();
@@ -108,7 +141,7 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
     restoreVocab: (v, known) => set(s => ({
       vocab: [...s.vocab, v],
       vocabKnown: known ? { ...s.vocabKnown, [v.id]: 1 } : s.vocabKnown,
-      srs: known ? enrol(s.srs, v.id) : s.srs
+      srs: known ? enrol(s.srs, v.id, 1, s.prefs.srsIntervals) : s.srs
     })),
     reorderVocab: (from, to) => set(s => {
       const v = [...s.vocab], fi = v.findIndex(x => x.id === from), ti = v.findIndex(x => x.id === to);
@@ -129,7 +162,7 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
     restoreConv: (v, known) => set(s => ({
       conversations: [...s.conversations, v],
       convKnown: known ? { ...s.convKnown, [v.id]: 1 } : s.convKnown,
-      srs: known ? enrol(s.srs, v.id) : s.srs
+      srs: known ? enrol(s.srs, v.id, 1, s.prefs.srsIntervals) : s.srs
     })),
     reorderConv: (from, to) => set(s => {
       const v = [...s.conversations], fi = v.findIndex(x => x.id === from), ti = v.findIndex(x => x.id === to);
@@ -147,12 +180,20 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
     setName: name => set({ name }),
     setAudio: audio => set({ audio }),
     setDailyTarget: dailyTarget => set({ dailyTarget }),
+    setPref: <K extends keyof Prefs>(key: K, value: Prefs[K]) => set(s => ({ prefs: { ...s.prefs, [key]: value } as Prefs })),
+    resetPrefs: () => set({ prefs: freshPrefs() }),
+    resetPrefGroup: keys => set(s => {
+      const next = { ...s.prefs };
+      for (const k of keys) Object.assign(next, { [k]: DEFAULT_PREFS[k] });
+      return { prefs: cleanPrefs(next) };
+    }),
     srsGrade: (id, ok) => {
       const cur = get().srs[id];
       if (!cur) return;
       const box = ok ? Math.min(SRS_MAX, cur.box + 1) : 1;
+      const iv = get().prefs.srsIntervals;
       set(s => ({
-        srs: { ...s.srs, [id]: { box, due: ok ? schedule(box) : Date.now() } },
+        srs: { ...s.srs, [id]: { box, due: ok ? schedule(box, Date.now(), iv) : Date.now() } },
         activityLog: bumpLog(s.activityLog, 1)
       }));
       get().checkBadges();
@@ -234,7 +275,7 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
         unlockedBadges: d.unlockedBadges ?? [], srs: d.srs ?? {}, grammarKnown: d.grammarKnown ?? {},
         conversations: Array.isArray(d.conversations) ? d.conversations : [...SEED_CONVERSATIONS],
         convKnown: d.convKnown ?? {}, subRead: d.subRead ?? {},
-        extraKnown: d.extraKnown ?? {}, kanjiKnown: d.kanjiKnown ?? {}
+        extraKnown: d.extraKnown ?? {}, kanjiKnown: d.kanjiKnown ?? {}, prefs: cleanPrefs(d.prefs)
       });
       get().migrateSrs();
       get().migrateConv();
@@ -250,11 +291,15 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
     flashSessions: s.flashSessions, name: s.name, audio: s.audio,
     activityLog: s.activityLog, dailyTarget: s.dailyTarget, unlockedBadges: s.unlockedBadges,
     srs: s.srs, grammarKnown: s.grammarKnown, conversations: s.conversations, convKnown: s.convKnown,
-    subRead: s.subRead, extraKnown: s.extraKnown, kanjiKnown: s.kanjiKnown
-  })
+    subRead: s.subRead, extraKnown: s.extraKnown, kanjiKnown: s.kanjiKnown, prefs: s.prefs
+  }),
+  merge: (persisted, current) => {
+    const p = (persisted ?? {}) as Partial<Data>;
+    return { ...current, ...p, prefs: cleanPrefs(p.prefs) };
+  }
 }));
 
 export const snapshot = (): Data => {
-  const { memorized, vocab, vocabKnown, runs, flashSessions, name, audio, activityLog, dailyTarget, unlockedBadges, srs, grammarKnown, conversations, convKnown, subRead, extraKnown, kanjiKnown } = useStore.getState();
-  return { memorized, vocab, vocabKnown, runs, flashSessions, name, audio, activityLog, dailyTarget, unlockedBadges, srs, grammarKnown, conversations, convKnown, subRead, extraKnown, kanjiKnown };
+  const { memorized, vocab, vocabKnown, runs, flashSessions, name, audio, activityLog, dailyTarget, unlockedBadges, srs, grammarKnown, conversations, convKnown, subRead, extraKnown, kanjiKnown, prefs } = useStore.getState();
+  return { memorized, vocab, vocabKnown, runs, flashSessions, name, audio, activityLog, dailyTarget, unlockedBadges, srs, grammarKnown, conversations, convKnown, subRead, extraKnown, kanjiKnown, prefs };
 };

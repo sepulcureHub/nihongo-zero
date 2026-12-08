@@ -18,6 +18,12 @@ import Verbs from "./Verbs";
 import Kanji from "./Kanji";
 import Register from "./Register";
 import EndParticles from "./EndParticles";
+import VerbPatterns from "./VerbPatterns";
+import Adjectives from "./Adjectives";
+import Demonstratives from "./Demonstratives";
+import Potential from "./Potential";
+import Conditional from "./Conditional";
+import Juju from "./Juju";
 import KanaTable from "./KanaTable";
 import WritePractice from "./WritePractice";
 import Flashcards from "./Flashcards";
@@ -38,7 +44,15 @@ export const SUBS = [
   { id: "2.16", code: "BAB 2 · SUB 2.16", kanji: "動", title: "Kata Kerja & Bentuk て", desc: "動詞の形. Tiga golongan, enam bentuk, dan tujuh aturan bentuk て." },
   { id: "2.17", code: "BAB 2 · SUB 2.17", kanji: "漢", title: "Kanji Pertama", desc: "基礎漢字三十. Tiga puluh kanji paling terpakai, dengan cara ingat dan contoh kata." },
   { id: "2.18", code: "BAB 2 · SUB 2.18", kanji: "敬", title: "Sopan & Santai", desc: "敬語と普通体. Lima tingkat kesopanan, rumus ubah bentuk, dan situasi pemakaiannya." },
-  { id: "2.19", code: "BAB 2 · SUB 2.19", kanji: "終", title: "Partikel Akhir", desc: "文末表現. Kalimat percakapan per partikel ujung, dikelompokkan menurut tingkat kesopanan." }
+  { id: "2.19", code: "BAB 2 · SUB 2.19", kanji: "終", title: "Partikel Akhir", desc: "文末表現. Kalimat percakapan per partikel ujung, dikelompokkan menurut tingkat kesopanan." },
+  { id: "2.20", code: "BAB 2 · SUB 2.20", kanji: "接", title: "Pola Bentuk て", desc: "て形の文型. Sedang, meminta, setelah, boleh, dilarang, mencoba, tuntas, persiapan." },
+  { id: "2.21", code: "BAB 2 · SUB 2.21", kanji: "経", title: "Pola Bentuk た", desc: "た形の文型. Pernah, sebaiknya, ini dan itu, setelah, baru saja." },
+  { id: "2.22", code: "BAB 2 · SUB 2.22", kanji: "否", title: "Pola Bentuk ない", desc: "ない形の文型. Tolong jangan, harus, tidak perlu, sebaiknya jangan, tanpa melakukan." },
+  { id: "2.23", code: "BAB 2 · SUB 2.23", kanji: "形", title: "Kata Sifat い & な", desc: "形容詞. Alat ubah bentuk, detektor jenis, enam jebakan, dan enam pola turunan." },
+  { id: "2.24", code: "BAB 2 · SUB 2.24", kanji: "指", title: "Kata Tunjuk & Tanya", desc: "こそあど. Peta enam baris empat kolom, jarak psikologis, dan versi sopan." },
+  { id: "2.25", code: "BAB 2 · SUB 2.25", kanji: "能", title: "Potensial & Perintah", desc: "可能形と命令形. Bisa melakukan, partikel が, ら抜き, dan tangga kekasaran perintah." },
+  { id: "2.26", code: "BAB 2 · SUB 2.26", kanji: "条", title: "Kondisional", desc: "と・ば・たら・なら. Empat cara bilang kalau, alat banding, dan uji cepat memilih." },
+  { id: "2.27", code: "BAB 2 · SUB 2.27", kanji: "授", title: "Memberi & Menerima", desc: "授受表現. あげる・くれる・もらう, arah pemberian, bentuk て, dan versi 敬語." }
 ];
 export const CHAPTERS = [
   { id: "bab1", label: "BAB 1", title: "Hiragana & Katakana", jp: "仮名", ids: BAB1_IDS },
@@ -164,6 +178,14 @@ export default function MateriClient() {
         {sub === "2.17" && <Kanji />}
         {sub === "2.18" && <Register />}
         {sub === "2.19" && <EndParticles />}
+        {sub === "2.20" && <VerbPatterns form="te" />}
+        {sub === "2.21" && <VerbPatterns form="ta" />}
+        {sub === "2.22" && <VerbPatterns form="nai" />}
+        {sub === "2.23" && <Adjectives />}
+        {sub === "2.24" && <Demonstratives />}
+        {sub === "2.25" && <Potential />}
+        {sub === "2.26" && <Conditional />}
+        {sub === "2.27" && <Juju />}
         <SubReadBar sub={sub} title={active.title} />
         {!particle && (
           <div className="sub-nav">

@@ -41,6 +41,10 @@ export const BADGES: Badge[] = [
   { id: "kanji-10", name: "Kanji Pertama", jp: "漢字入門", icon: "🈶", desc: "Sepuluh kanji sudah lu hafal.", condition: c => c.kanjiKnown >= 10 },
   { id: "kanji-30", name: "Tiga Puluh Kanji", jp: "基礎漢字", icon: "🏛️", desc: "Seluruh 30 kanji dasar sudah hafal.", condition: c => c.kanjiKnown >= 30 },
   { id: "register-read", name: "Tahu Batas", jp: "敬語入門", icon: "🎩", desc: "Lima tingkat kesopanan sudah lu pelajari.", condition: c => c.bab2Read >= 18 },
-  { id: "read-19", name: "Hampir Tuntas", jp: "終盤", icon: "🧭", desc: "Sembilan belas sub-bab ditandai sudah paham.", condition: c => c.subRead >= 19 },
-  { id: "bab2-done", name: "BAB 2 Selesai", jp: "第二章修了", icon: "🏆", desc: "Seluruh 19 sub-bab tata bahasa sudah dipahami.", condition: c => c.bab2Read >= 19 }
+  { id: "patterns-read", name: "Bisa Menyusun", jp: "文型習得", icon: "🧱", desc: "Pola bentuk て, た, dan ない sudah dipahami.", condition: c => c.bab2Read >= 22 },
+  { id: "classes-read", name: "Kelas Kata Lengkap", jp: "品詞掌握", icon: "🎨", desc: "Kata sifat dan kata tunjuk sudah dipahami.", condition: c => c.bab2Read >= 24 },
+  { id: "interaction-read", name: "Bisa Berinteraksi", jp: "授受習得", icon: "🤝", desc: "Potensial, kondisional, dan 授受 sudah dipahami.", condition: c => c.bab2Read >= 27 },
+  { id: "read-22", name: "Fondasi Kuat", jp: "基礎堅固", icon: "🧭", desc: "Dua puluh dua sub-bab ditandai sudah paham.", condition: c => c.subRead >= 22 },
+  { id: "read-27", name: "N5 di Tangan", jp: "基礎完了", icon: "🏔️", desc: "Dua puluh tujuh sub-bab ditandai sudah paham.", condition: c => c.subRead >= 27 },
+  { id: "bab2-done", name: "BAB 2 Selesai", jp: "第二章修了", icon: "🏆", desc: "Seluruh 27 sub-bab tata bahasa sudah dipahami.", condition: c => c.bab2Read >= 27 }
 ];

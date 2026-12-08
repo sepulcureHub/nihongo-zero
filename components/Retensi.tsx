@@ -7,7 +7,7 @@ import { PARTICLES } from "@/lib/grammar";
 import { EXTRA_PARTICLES } from "@/lib/grammarExtra";
 import { KANJI } from "@/lib/kanji";
 import { readCount, BAB1_IDS, BAB2_IDS } from "@/lib/stats";
-import { srsBoxes, srsDue, srsMature, srsForecast, srsNext, SRS_INTERVALS, SRS_BOX_META } from "@/lib/srs";
+import { srsBoxes, srsDue, srsMature, srsForecast, srsNext, SRS_BOX_META } from "@/lib/srs";
 import { Ring } from "./ui";
 
 const TARGETS = [5, 10, 15, 20];
@@ -17,7 +17,8 @@ const BAB_LABELS: Record<string, string> = {
   "2.1": "Pengantar", "2.2": "は", "2.3": "が", "2.4": "を", "2.5": "に", "2.6": "で", "2.7": "へ",
   "2.8": "と", "2.9": "も", "2.10": "の", "2.11": "Percakapan", "2.12": "Aturan",
   "2.13": "Pelengkap", "2.14": "Angka", "2.15": "Konjugasi", "2.16": "Kata Kerja", "2.17": "Kanji",
-  "2.18": "Sopan & Santai", "2.19": "Partikel Akhir"
+  "2.18": "Sopan & Santai", "2.19": "Partikel Akhir", "2.20": "Pola て", "2.21": "Pola た", "2.22": "Pola ない",
+  "2.23": "Kata Sifat", "2.24": "Kata Tunjuk", "2.25": "Potensial", "2.26": "Kondisional", "2.27": "授受"
 };
 export function StreakTargetCard() {
   const activityLog = useStore(s => s.activityLog);
@@ -29,7 +30,10 @@ export function StreakTargetCard() {
   const done = today >= dailyTarget;
   return (
     <div className="card">
-      <p className="mini-label">Streak dan target harian</p>
+      <div className="srs-head" style={{ marginBottom: 0 }}>
+        <p className="mini-label" style={{ flex: 1 }}>Streak dan target harian</p>
+        <Link href="/pengaturan#set-belajar" className="btn btn-sm">⚙ Atur target</Link>
+      </div>
       <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", marginTop: 12 }}>
         <Ring pct={pct} size={96} stroke={9} color={done ? "var(--green)" : "var(--gold)"} />
         <div style={{ flex: 1, minWidth: 170 }}>
@@ -141,9 +145,9 @@ export function GrammarPanel() {
         <span className="chip static">Kalimat <b>{conversations.length}</b></span>
         <span className="chip green static">Dihafal <b>{cKnown}</b></span>
         <span className="chip blue static">🎬 Dialog <b>{dialogs}</b></span>
-        <Link href="/materi?sub=2.11" className="btn btn-sm">語 Percakapan →</Link>
-        <Link href="/materi?sub=2.18" className="btn btn-sm">敬 Sopan &amp; santai →</Link>
-        <Link href="/materi?sub=2.19" className="btn btn-sm">終 Partikel akhir →</Link>
+        <Link href="/materi?sub=2.25" className="btn btn-sm">能 Potensial →</Link>
+        <Link href="/materi?sub=2.26" className="btn btn-sm">条 Kondisional →</Link>
+        <Link href="/materi?sub=2.27" className="btn btn-sm">授 授受 →</Link>
       </div>
     </div>
   );
@@ -181,6 +185,8 @@ export function KanjiPanel() {
 
 export function SrsPanel() {
   const srs = useStore(s => s.srs);
+  const iv = useStore(s => s.prefs.srsIntervals);
+  const limit = useStore(s => s.prefs.reviewLimit);
   const total = Object.keys(srs).length;
   const boxes = srsBoxes(srs);
   const due = srsDue(srs).length;
@@ -194,11 +200,14 @@ export function SrsPanel() {
       <div className="srs-head">
         <div style={{ flex: 1, minWidth: 200 }}>
           <p className="mini-label">Tingkat memori · Leitner lima tingkat</p>
-          <p className="muted" style={{ fontSize: 12 }}>Kana, kosakata, partikel inti dan pelengkap, kalimat percakapan, serta kanji semuanya masuk jadwal ini. Menjawab <b>Hafal</b> menaikkan tingkat dengan jarak 1, 3, 7, 14, lalu 30 hari. Menjawab <b>Belum</b> kembali ke tingkat 1.</p>
+          <p className="muted" style={{ fontSize: 12 }}>Kana, kosakata, partikel, kalimat percakapan, dan kanji semuanya masuk jadwal ini. Menjawab <b>Hafal</b> menaikkan tingkat, menjawab <b>Belum</b> kembali ke tingkat 1. Jarak harinya bisa lu atur sendiri.</p>
         </div>
-        {due > 0
-          ? <Link href="/materi?sub=1.5&deck=review" className="btn btn-primary btn-sm">復習 Tinjau {due} kartu →</Link>
-          : <span className="chip green static">✓ Tidak ada yang jatuh tempo</span>}
+        <div className="cta-row" style={{ marginTop: 0 }}>
+          <Link href="/pengaturan#set-tinjauan" className="btn btn-sm">⚙ Atur jadwal</Link>
+          {due > 0
+            ? <Link href="/materi?sub=1.5&deck=review" className="btn btn-primary btn-sm">復習 Tinjau {limit > 0 ? Math.min(limit, due) : due} kartu →</Link>
+            : <span className="chip green static">✓ Tidak ada yang jatuh tempo</span>}
+        </div>
       </div>
       {total === 0 ? (
         <div className="empty">Belum ada kartu terjadwal. Tandai kana, kata, partikel, kalimat, atau kanji sebagai hafal supaya masuk jadwal.</div>
@@ -208,12 +217,13 @@ export function SrsPanel() {
             <span className="chip static">Total <b>{total}</b> kartu</span>
             <span className={due > 0 ? "chip gold static" : "chip green static"}>Jatuh tempo <b>{due}</b></span>
             <span className="chip blue static">Matang, tingkat 4–5 <b>{mature}</b></span>
+            <span className="chip static">Batas sesi <b>{limit === 0 ? "semua" : limit}</b></span>
             {next > 0 && <span className="chip static">Tinjauan berikutnya <b>{fmtDay.format(next)}</b></span>}
           </div>
           <div className="srs-bars">
             {SRS_BOX_META.map((m, i) => (
               <div className="srs-row" key={m.label}>
-                <span><b className="jp" style={{ color: m.color }}>{m.jp}</b> <small className="muted">{m.label} · {SRS_INTERVALS[i]} hari</small></span>
+                <span><b className="jp" style={{ color: m.color }}>{m.jp}</b> <small className="muted">{m.label} · {iv[i]} hari</small></span>
                 <span className="track"><span className="fill" style={{ width: `${boxes[i] / maxBox * 100}%`, background: `linear-gradient(90deg, ${m.color}, color-mix(in srgb, ${m.color} 55%, white))` }} /></span>
                 <span className="n">{boxes[i]}</span>
               </div>

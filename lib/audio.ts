@@ -9,9 +9,13 @@ export function initAudio(): () => void {
   speechSynthesis.addEventListener("voiceschanged", pick);
   return () => speechSynthesis.removeEventListener("voiceschanged", pick);
 }
+export function hasJapaneseVoice(): boolean { return !!voice; }
 const utter = (text: string, pitch: number) => {
+  const p = useStore.getState().prefs;
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "ja-JP"; u.rate = 0.82; u.pitch = pitch;
+  u.lang = "ja-JP";
+  u.rate = Math.min(1.3, Math.max(0.5, p.speechRate));
+  u.pitch = Math.min(1.4, Math.max(0.7, p.speechPitch * pitch));
   if (voice) u.voice = voice;
   return u;
 };
@@ -27,8 +31,12 @@ export function speakSeq(texts: string[]) {
   speechSynthesis.cancel();
   list.forEach((t, i) => speechSynthesis.speak(utter(t, i % 2 === 0 ? 1 : 1.16)));
 }
+export function stopSpeech() {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) speechSynthesis.cancel();
+}
 export function blip(ok: boolean) {
-  if (!useStore.getState().audio || typeof window === "undefined") return;
+  const s = useStore.getState();
+  if (!s.audio || !s.prefs.blip || typeof window === "undefined") return;
   try {
     ctx ??= new AudioContext();
     if (ctx.state === "suspended") void ctx.resume();
@@ -41,5 +49,5 @@ export function blip(ok: boolean) {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
     o.connect(g).connect(ctx.destination);
     o.start(t); o.stop(t + 0.24);
-  } catch { /* audio unsupported — feedback visual tetap jalan */ }
+  } catch { /* audio tidak didukung — umpan balik visual tetap jalan */ }
 }

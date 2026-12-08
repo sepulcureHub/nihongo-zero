@@ -9,6 +9,12 @@ import { CONJ_DRILLS } from "@/lib/conjugation";
 import { KANJI_DRILLS } from "@/lib/kanji";
 import { REG_DRILLS } from "@/lib/register";
 import { END_DRILLS } from "@/lib/endParticles";
+import { PAT_DRILLS, PAT_META, type PatForm } from "@/lib/verbPatterns";
+import { ADJ_DRILLS } from "@/lib/adjectives";
+import { DEMO_DRILLS } from "@/lib/demonstratives";
+import { POT_DRILLS } from "@/lib/potential";
+import { COND_DRILLS } from "@/lib/conditional";
+import { J_DRILLS } from "@/lib/juju";
 import { CONV_CATS, convBlank, type Conversation, type ConvCat } from "@/lib/conversation";
 import { useStore, useUI } from "@/lib/store";
 import { bestPct, bestStreak } from "@/lib/stats";
@@ -16,25 +22,30 @@ import { speak, blip } from "@/lib/audio";
 import { CATS, type Vocab, type VocabCat } from "@/lib/vocab";
 import { Reveal, Ring } from "@/components/ui";
 
-type Source = "kana" | "vocab" | "grammar" | "conv" | "extra" | "num" | "conj" | "kanji" | "reg" | "end";
+type Source = "kana" | "vocab" | "grammar" | "conv" | "extra" | "num" | "conj" | "kanji" | "reg" | "end" | "pola" | "adj" | "demo" | "pot" | "cond" | "juju";
 type Mode = "h" | "k" | "mix";
 type Scope = "base" | "all";
 type Dir = "read" | "write" | "listen";
 type Render = "kana" | "jp" | "sent" | "text";
-type Fixed = "num" | "conj" | "kanji" | "reg" | "end";
-const QTIME = 8;
+type Fixed = "num" | "conj" | "kanji" | "reg" | "end" | "adj" | "demo" | "pot" | "cond" | "juju";
 const COUNTS = [10, 15, 20];
 const SOURCES: { id: Source; jp: string; label: string; desc: string; color: string; href?: string }[] = [
   { id: "kana", jp: "仮", label: "Kana", desc: "208 hiragana & katakana", color: "var(--red)" },
   { id: "vocab", jp: "語", label: "Kosakata", desc: "Kata dari Kamus lu", color: "var(--gold)" },
   { id: "grammar", jp: "文", label: "Partikel Inti", desc: "45 kalimat, 9 partikel", color: "var(--teal)", href: "/materi?sub=2.12" },
   { id: "extra", jp: "補", label: "Partikel Pelengkap", desc: "や から まで より か ね よ", color: "var(--blue)", href: "/materi?sub=2.13" },
+  { id: "pola", jp: "型", label: "Pola Bentuk", desc: "て・た・ない jadi kalimat", color: "var(--green)", href: "/materi?sub=2.20" },
+  { id: "adj", jp: "形", label: "Kata Sifat", desc: "い & な, jebakan, pola turunan", color: "var(--warn)", href: "/materi?sub=2.23" },
+  { id: "demo", jp: "指", label: "Kata Tunjuk", desc: "こそあど enam baris", color: "var(--info)", href: "/materi?sub=2.24" },
+  { id: "pot", jp: "能", label: "Potensial", desc: "Bisa melakukan & perintah", color: "var(--ok)", href: "/materi?sub=2.25" },
+  { id: "cond", jp: "条", label: "Kondisional", desc: "と・ば・たら・なら", color: "var(--teal)", href: "/materi?sub=2.26" },
+  { id: "juju", jp: "授", label: "Memberi & Terima", desc: "あげる・くれる・もらう", color: "var(--red)", href: "/materi?sub=2.27" },
   { id: "conv", jp: "会", label: "Percakapan", desc: "Kalimat & dialog lu sendiri", color: "var(--green)", href: "/materi?sub=2.11" },
-  { id: "num", jp: "数", label: "Angka & Waktu", desc: "Jam, counter, tanggal, bulan", color: "var(--warn)", href: "/materi?sub=2.14" },
-  { id: "conj", jp: "活", label: "Konjugasi", desc: "です・ます・て-form kata kerja", color: "var(--info)", href: "/materi?sub=2.15" },
+  { id: "num", jp: "数", label: "Angka & Waktu", desc: "Jam, counter, tanggal, bulan", color: "var(--gold)", href: "/materi?sub=2.14" },
+  { id: "conj", jp: "活", label: "Konjugasi", desc: "です・ます・て-form kata kerja", color: "var(--blue)", href: "/materi?sub=2.15" },
   { id: "kanji", jp: "漢", label: "Kanji", desc: "Bacaan 30 kanji dasar", color: "var(--danger)", href: "/materi?sub=2.17" },
-  { id: "reg", jp: "敬", label: "Sopan & Santai", desc: "Biasa ↔ sopan, 敬語, singkatan", color: "var(--ok)", href: "/materi?sub=2.18" },
-  { id: "end", jp: "終", label: "Partikel Akhir", desc: "な じゃん よね でしょうか", color: "var(--red)", href: "/materi?sub=2.19" }
+  { id: "reg", jp: "敬", label: "Sopan & Santai", desc: "Biasa ↔ sopan, 敬語, singkatan", color: "var(--info)", href: "/materi?sub=2.18" },
+  { id: "end", jp: "終", label: "Partikel Akhir", desc: "な じゃん よね でしょうか", color: "var(--warn)", href: "/materi?sub=2.19" }
 ];
 const MODES: { id: Mode; label: string; jp: string }[] = [
   { id: "h", label: "Hiragana", jp: "ひらがな" }, { id: "k", label: "Katakana", jp: "カタカナ" }, { id: "mix", label: "Campur", jp: "混合" }
@@ -53,11 +64,12 @@ interface Game {
   qs: Q[]; qi: number; streak: number; best: number; correct: number;
   wrong: { item: QItem; picked: string }[]; phase: "play" | "done";
   prevBest: number; prevStreak: number; label: string; timed: boolean; count: number;
-  pool: QItem[]; palette: boolean; source: Source;
+  pool: QItem[]; palette: boolean; source: Source; seconds: number;
 }
 interface PoolOpts {
   source: Source; dir: Dir; mode: Mode; scope: Scope; category: "all" | VocabCat; vocab: Vocab[];
   conversations: Conversation[]; convCat: "all" | ConvCat; convFill: boolean; paletteOn: boolean;
+  patForm: "all" | PatForm;
 }
 const itemName = (jp?: string) => (jp ? PARTICLES.find(p => p.jp === jp)?.name ?? EXTRA_PARTICLES.find(p => p.jp === jp)?.name ?? "" : "");
 function kanaPool(o: PoolOpts): QItem[] {
@@ -111,11 +123,20 @@ function convPool(o: PoolOpts): QItem[] {
     return { id: c.id, kind: "conv" as Source, jp: c.jp, prompt: c.jp, answer: c.arti, arti: c.arti, render: "text" as Render, promptClass: "qj qj-sent" };
   });
 }
+function patternPool(o: PoolOpts): QItem[] {
+  const base = o.patForm === "all" ? PAT_DRILLS : PAT_DRILLS.filter(d => d.form === o.patForm);
+  return base.map(d => ({
+    id: d.id, kind: "pola" as Source, jp: d.kana, prompt: d.prompt, answer: d.answer, arti: d.arti,
+    hint: d.hint, render: "jp" as Render, promptClass: "qj qj-arti"
+  }));
+}
 function fixedPool(kind: Fixed): QItem[] {
-  const src = kind === "num" ? NUM_DRILLS : kind === "conj" ? CONJ_DRILLS : kind === "kanji" ? KANJI_DRILLS : kind === "reg" ? REG_DRILLS : END_DRILLS;
+  const src = kind === "num" ? NUM_DRILLS : kind === "conj" ? CONJ_DRILLS : kind === "kanji" ? KANJI_DRILLS
+    : kind === "reg" ? REG_DRILLS : kind === "end" ? END_DRILLS : kind === "adj" ? ADJ_DRILLS
+    : kind === "demo" ? DEMO_DRILLS : kind === "pot" ? POT_DRILLS : kind === "cond" ? COND_DRILLS : J_DRILLS;
   return src.map(d => ({
     id: d.id, kind, jp: d.kana, prompt: d.prompt, answer: d.answer, arti: d.arti, hint: d.hint,
-    render: "jp" as Render, promptClass: kind === "conj" || kind === "reg" || kind === "end" ? "qj qj-arti" : "qj qj-word"
+    render: "jp" as Render, promptClass: kind === "kanji" || kind === "num" ? "qj qj-word" : "qj qj-arti"
   }));
 }
 function makePool(o: PoolOpts): QItem[] {
@@ -124,6 +145,7 @@ function makePool(o: PoolOpts): QItem[] {
   if (o.source === "grammar") return particlePool(o, false);
   if (o.source === "extra") return particlePool(o, true);
   if (o.source === "conv") return convPool(o);
+  if (o.source === "pola") return patternPool(o);
   return fixedPool(o.source);
 }
 function distractors(item: QItem, pool: QItem[]): string[] {
@@ -134,7 +156,7 @@ function distractors(item: QItem, pool: QItem[]): string[] {
   }
   return out;
 }
-function build(o: PoolOpts, count: number, timed: boolean, prevBest: number, prevStreak: number, pool: QItem[], label: string, forced?: QItem[]): Game {
+function build(o: PoolOpts, count: number, timed: boolean, seconds: number, prevBest: number, prevStreak: number, pool: QItem[], label: string, forced?: QItem[]): Game {
   const picks = shuffle(forced ?? pool).slice(0, forced ? Math.min(count, forced.length) : count);
   const qs: Q[] = picks.map(item => {
     const opts = o.paletteOn ? PARTICLES.map(p => p.jp) : shuffle([item.answer, ...distractors(item, pool)]);
@@ -146,7 +168,7 @@ function build(o: PoolOpts, count: number, timed: boolean, prevBest: number, pre
   return {
     qs, qi: 0, streak: 0, best: 0, correct: 0, wrong: [], phase: "play",
     prevBest, prevStreak, label: forced ? `${label} · drill` : label,
-    timed, count: qs.length, pool, palette: o.paletteOn, source: o.source
+    timed, count: qs.length, pool, palette: o.paletteOn, source: o.source, seconds
   };
 }
 const grade = (p: number): [string, string, string] =>
@@ -161,18 +183,20 @@ export default function Latihan() {
   const addRun = useStore(s => s.addRun);
   const vocab = useStore(s => s.vocab);
   const conversations = useStore(s => s.conversations);
+  const prefs = useStore(s => s.prefs);
   const [source, setSource] = useState<Source>("kana");
   const [mode, setMode] = useState<Mode>("mix");
   const [scope, setScope] = useState<Scope>("base");
   const [category, setCategory] = useState<"all" | VocabCat>("all");
   const [convCat, setConvCat] = useState<"all" | ConvCat>("all");
   const [convFill, setConvFill] = useState(false);
+  const [patForm, setPatForm] = useState<"all" | PatForm>("all");
   const [dir, setDir] = useState<Dir>("read");
-  const [count, setCount] = useState(10);
-  const [timed, setTimed] = useState(false);
-  const [palette, setPalette] = useState(true);
+  const [count, setCount] = useState(prefs.quizCount);
+  const [timed, setTimed] = useState(prefs.quizTimed);
+  const [palette, setPalette] = useState(prefs.quizPalette);
   const [g, setG] = useState<Game | null>(null);
-  const [tick, setTick] = useState(QTIME);
+  const [tick, setTick] = useState(prefs.quizSeconds);
   const [hint, setHint] = useState(false);
   const gRef = useRef<Game | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -182,9 +206,10 @@ export default function Latihan() {
   useEffect(() => { gRef.current = g; }, [g]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
+  const seconds = prefs.quizSeconds;
   const usesDir = source === "kana" || source === "vocab" || source === "grammar" || source === "extra" || (source === "conv" && !convFill);
   const paletteOn = (source === "grammar" && dir === "read" && palette) || (source === "conv" && convFill);
-  const opts: PoolOpts = { source, dir, mode, scope, category, vocab, conversations, convCat, convFill, paletteOn };
+  const opts: PoolOpts = { source, dir, mode, scope, category, vocab, conversations, convCat, convFill, paletteOn, patForm };
   const pool = makePool(opts);
   const minPool = paletteOn ? 1 : 4;
   const ready = pool.length >= minPool;
@@ -199,12 +224,13 @@ export default function Latihan() {
     if (source === "grammar") return `文法 · ${d}${paletteOn ? " · 9 partikel" : ""}`;
     if (source === "extra") return `補助 · ${d}`;
     if (source === "conv") return `会話${convCat === "all" ? "" : ` · ${CONV_CATS.find(c => c.id === convCat)!.label}`} · ${convFill ? "isi partikel" : d}`;
+    if (source === "pola") return `型${patForm === "all" ? "" : ` · ${PAT_META.find(m => m.id === patForm)!.kana}`}`;
     return `${src.jp} ${src.label}`;
   };
   const begin = (p: QItem[], forced?: QItem[]) => {
     if (timer.current) clearTimeout(timer.current);
-    setTick(QTIME); setHint(false);
-    setG(build(opts, count, timed, bestPct(runs), bestStreak(runs), p, label(), forced));
+    setTick(seconds); setHint(false);
+    setG(build(opts, count, timed, seconds, bestPct(runs), bestStreak(runs), p, label(), forced));
   };
   const start = () => { const p = makePool(opts); if (p.length >= minPool) begin(p); };
   startRef.current = start;
@@ -246,10 +272,11 @@ export default function Latihan() {
   useEffect(() => {
     const cur = gRef.current;
     if (!cur || cur.phase !== "play" || !cur.timed || cur.qs[cur.qi].picked !== -1) return;
-    setTick(QTIME);
+    const span = cur.seconds;
+    setTick(span);
     const started = Date.now();
     const iv = setInterval(() => {
-      const left = QTIME - (Date.now() - started) / 1000;
+      const left = span - (Date.now() - started) / 1000;
       setTick(Math.max(0, left));
       if (left <= 0) {
         clearInterval(iv);
@@ -270,7 +297,9 @@ export default function Latihan() {
 
   useEffect(() => {
     const cur = gRef.current;
-    if (cur && cur.phase === "play" && cur.qs[cur.qi].item.audioOnly && cur.qs[cur.qi].picked === -1) speak(cur.qs[cur.qi].item.jp);
+    if (!cur || cur.phase !== "play") return;
+    const it = cur.qs[cur.qi].item;
+    if (it.audioOnly && cur.qs[cur.qi].picked === -1 && useStore.getState().prefs.quizAutoAudio) speak(it.jp);
   }, [g?.qi, g?.phase]);
 
   useEffect(() => {
@@ -295,7 +324,7 @@ export default function Latihan() {
   const q = g?.phase === "play" ? g.qs[g.qi] : null;
   const pct = g ? Math.round(g.correct / g.qs.length * 100) : 0;
   const [gl, gm, gc] = grade(pct);
-  const ratio = tick / QTIME;
+  const ratio = g ? tick / g.seconds : 1;
   const wrongUnique = g ? new Set(g.wrong.map(w => w.item.id)).size : 0;
   const prompt = !q ? "" : g?.palette ? "Partikel mana yang tepat?"
     : q.item.audioOnly ? "Dengar, lalu pilih yang cocok"
@@ -303,6 +332,12 @@ export default function Latihan() {
     : q.item.kind === "conj" ? "Bentuk yang tepat?"
     : q.item.kind === "reg" ? "Bentuk atau tingkat yang tepat?"
     : q.item.kind === "end" ? "Akhiran mana yang tepat?"
+    : q.item.kind === "pola" ? "Ekor pola mana yang tepat?"
+    : q.item.kind === "adj" ? "Bentuk kata sifat yang tepat?"
+    : q.item.kind === "demo" ? "Kata tunjuk mana yang tepat?"
+    : q.item.kind === "pot" ? "Bentuk bisa atau perintah yang tepat?"
+    : q.item.kind === "cond" ? "Kondisional mana yang tepat?"
+    : q.item.kind === "juju" ? "Kata kerja 授受 mana yang tepat?"
     : q.item.kind === "kanji" ? "Bacaan kata ini?"
     : dir === "write" ? "Pilih yang cocok" : "Apa bacanya atau artinya?";
   const hasHints = source !== "kana" && source !== "vocab" && !(source === "conv" && !convFill);
@@ -312,7 +347,7 @@ export default function Latihan() {
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">練</span> Latihan · 練習</p>
         <h1>Latihan — ukur yang lu tahu, bukan yang lu rasa</h1>
-        <p className="lead">Sepuluh sumber soal: kana, kosakata, partikel inti, partikel pelengkap, percakapan, angka dan waktu, konjugasi, kanji, sopan dan santai, serta partikel akhir. Timer opsional, dan drill khusus soal yang salah. Keyboard: <kbd>1</kbd>–<kbd>9</kbd> menjawab, <kbd>H</kbd> petunjuk, <kbd>R</kbd> ulang audio.</p>
+        <p className="lead">Enam belas sumber soal: kana, kosakata, partikel inti dan pelengkap, pola bentuk, kata sifat, kata tunjuk, potensial, kondisional, 授受, percakapan, angka dan waktu, konjugasi, kanji, sopan dan santai, serta partikel akhir. Nilai awalnya mengikuti Pengaturan, dan tetap bisa lu ubah di sini. Keyboard: <kbd>1</kbd>–<kbd>9</kbd> menjawab, <kbd>H</kbd> petunjuk, <kbd>R</kbd> ulang audio.</p>
         <div className="head-row">
           <span className="chip gold static">Rekor <b>{record}%</b></span>
           <span className="chip static">Dimainkan <b>{runs.length}×</b></span>
@@ -323,7 +358,7 @@ export default function Latihan() {
 
       {!g && (
         <Reveal delay={100}>
-          <div className="card" style={{ maxWidth: 780, margin: "0 auto" }}>
+          <div className="card" style={{ maxWidth: 820, margin: "0 auto" }}>
             <p className="setup-label">Sumber soal</p>
             <div className="src-grid">
               {SOURCES.map(s => (
@@ -382,6 +417,23 @@ export default function Latihan() {
                 <p className="vocab-count" style={{ marginTop: 8 }}>{dir !== "read" ? "Mode 9 pilihan hanya aktif di mode Baca." : "Sembilan partikel ditampilkan sekaligus, jadi lu harus benar-benar paham bedanya."}</p>
               </>
             )}
+            {source === "pola" && (
+              <>
+                <p className="setup-label">Bentuk yang diuji</p>
+                <div className="toolbar" style={{ marginBottom: 0, gap: 8 }}>
+                  <button className={patForm === "all" ? "chip on" : "chip"} onClick={() => setPatForm("all")}>Semua bentuk</button>
+                  {PAT_META.map(m => (
+                    <button key={m.id} className={patForm === m.id ? "chip on" : "chip"} onClick={() => setPatForm(m.id)}>
+                      <span className="jp">{m.kana}</span> {m.label.replace("Pola Bentuk ", "")}
+                    </button>
+                  ))}
+                </div>
+                <p className="vocab-count" style={{ marginTop: 8 }}>
+                  Soalnya berupa kalimat bolong. Lu pilih ekor pola yang tepat, bukan cuma bentuk kata kerjanya.
+                  {patForm !== "all" && <> · <Link href={`/materi?sub=${PAT_META.find(m => m.id === patForm)!.sub}`} style={{ color: "var(--blue)", fontWeight: 700 }}>baca polanya →</Link></>}
+                </p>
+              </>
+            )}
             {source === "conv" && (
               <>
                 <p className="setup-label">Situasi</p>
@@ -396,7 +448,8 @@ export default function Latihan() {
                 </div>
               </>
             )}
-            {src.href && <p className="vocab-count" style={{ marginTop: 14 }}>{pool.length} soal tersedia · <Link href={src.href} style={{ color: "var(--blue)", fontWeight: 700 }}>baca materinya dulu →</Link></p>}
+            {src.href && source !== "pola" && <p className="vocab-count" style={{ marginTop: 14 }}>{pool.length} soal tersedia · <Link href={src.href} style={{ color: "var(--blue)", fontWeight: 700 }}>baca materinya dulu →</Link></p>}
+            {source === "pola" && <p className="vocab-count" style={{ marginTop: 8 }}>{pool.length} soal tersedia dari bentuk yang dipilih.</p>}
 
             <p className="setup-label">Jumlah soal</p>
             <div className="toolbar" style={{ marginBottom: 0, gap: 8 }}>
@@ -404,9 +457,10 @@ export default function Latihan() {
             </div>
             <p className="setup-label">Tekanan waktu</p>
             <label className="ctl-row" style={{ cursor: "pointer" }}>
-              <span style={{ flex: 1 }}>{timed ? `${QTIME} detik per soal. Waktu habis dihitung salah.` : "Tanpa timer. Santai dulu, kecepatan menyusul."}</span>
+              <span style={{ flex: 1 }}>{timed ? `${seconds} detik per soal. Waktu habis dihitung salah.` : "Tanpa timer. Santai dulu, kecepatan menyusul."}</span>
               <button className={timed ? "sw on" : "sw"} role="switch" aria-checked={timed} aria-label="Mode tekanan waktu" onClick={() => setTimed(!timed)} />
             </label>
+            <p className="vocab-count" style={{ marginTop: 8 }}>Bawaan dari Pengaturan: {prefs.quizCount} soal · {prefs.quizTimed ? `${prefs.quizSeconds}s` : "tanpa timer"} · {prefs.quizPalette ? "9 partikel" : "4 pilihan"} · audio otomatis {prefs.quizAutoAudio ? "nyala" : "mati"}.</p>
             {!ready && <p className="vocab-warn">⚠ Perlu minimal {minPool} soal yang cocok. Longgarkan filter, atau tambahkan dulu materi di Kamus dan Percakapan.</p>}
             <div className="cta-row" style={{ justifyContent: "center", marginTop: 22 }}>
               <button className="btn btn-primary" onClick={start} disabled={!ready}>Mulai latihan →</button>
@@ -518,7 +572,7 @@ export default function Latihan() {
             <div className="cta-row" style={{ justifyContent: "center" }}>
               <button className="btn btn-primary" onClick={start}>↻ Main lagi (Enter)</button>
               {wrongUnique > 0 && <button className="btn" onClick={drill}>🎯 Drill yang salah ({wrongUnique})</button>}
-              <button className="btn" onClick={() => setG(null)}>⚙ Ubah pengaturan</button>
+              <button className="btn" onClick={() => setG(null)}>⚙ Ubah pengaturan sesi</button>
             </div>
           </div>
         </Reveal>

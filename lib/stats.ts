@@ -17,7 +17,7 @@ export const bestPct = (runs: QuizRun[]) => runs.length ? Math.max(...runs.map(r
 export const bestStreak = (runs: QuizRun[]) => runs.length ? Math.max(...runs.map(r => r.streak)) : 0;
 
 export const BAB1_IDS = ["1.1", "1.2", "1.3", "1.4", "1.5"];
-export const BAB2_IDS = ["2.1", ...PARTICLES.map(p => p.sub), "2.11", "2.12", "2.13", "2.14", "2.15", "2.16", "2.17", "2.18", "2.19"];
+export const BAB2_IDS = ["2.1", ...PARTICLES.map(p => p.sub), "2.11", "2.12", "2.13", "2.14", "2.15", "2.16", "2.17", "2.18", "2.19", "2.20", "2.21", "2.22", "2.23", "2.24", "2.25", "2.26", "2.27"];
 export const ALL_SUB_IDS = [...BAB1_IDS, ...BAB2_IDS];
 export const readCount = (m: Record<string, 1>, ids: string[]) => ids.filter(id => m[id]).length;
 
@@ -64,6 +64,6 @@ export const pickData = (d: Data): Data => ({
   runs: d.runs, flashSessions: d.flashSessions, name: d.name, audio: d.audio,
   activityLog: d.activityLog, dailyTarget: d.dailyTarget, unlockedBadges: d.unlockedBadges,
   srs: d.srs, grammarKnown: d.grammarKnown, conversations: d.conversations, convKnown: d.convKnown,
-  subRead: d.subRead, extraKnown: d.extraKnown, kanjiKnown: d.kanjiKnown
+  subRead: d.subRead, extraKnown: d.extraKnown, kanjiKnown: d.kanjiKnown, prefs: d.prefs
 });
 export type { Kana };

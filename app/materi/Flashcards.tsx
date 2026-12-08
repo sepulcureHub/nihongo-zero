@@ -4,7 +4,7 @@ import { HIRA, KATA, ALL_KANA, shuffle, type Kana } from "@/lib/kana";
 import { PARTICLES, PARTICLE_MAP } from "@/lib/grammar";
 import type { ConvReply } from "@/lib/conversation";
 import { useStore, useUI, type LearnKind } from "@/lib/store";
-import { srsDue, srsNext, SRS_BOX_META, SRS_INTERVALS } from "@/lib/srs";
+import { srsDue, srsNext, SRS_BOX_META } from "@/lib/srs";
 import { speak, speakSeq, blip } from "@/lib/audio";
 import { Reveal } from "@/components/ui";
 
@@ -27,26 +27,29 @@ const DECKS: { id: DeckId; label: string; jp: string; desc: string }[] = [
   { id: "conv", label: "Percakapan", jp: "会話", desc: "Kalimat dan balasan dialog" },
   { id: "grammar", label: "Partikel", jp: "助詞", desc: "Sembilan partikel inti dan aturannya" }
 ];
+const isDeck = (v: string): v is DeckId => DECKS.some(d => d.id === v);
 const fmtDay = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
 
 export default function Flashcards({ initialDeck }: { initialDeck?: string | null }) {
   const vocab = useStore(s => s.vocab);
   const conversations = useStore(s => s.conversations);
   const srs = useStore(s => s.srs);
+  const prefs = useStore(s => s.prefs);
   const addFlash = useStore(s => s.addFlash);
   const flashSessions = useStore(s => s.flashSessions);
   const markLearned = useStore(s => s.markLearned);
   const srsGrade = useStore(s => s.srsGrade);
-  const [scope, setScope] = useState<DeckId>("h");
+  const [scope, setScope] = useState<DeckId>(() => (initialDeck && isDeck(initialDeck) ? initialDeck : isDeck(prefs.deckDefault) ? prefs.deckDefault : "h"));
   const [phase, setPhase] = useState<"setup" | "run" | "done">("setup");
   const [queue, setQueue] = useState<FCard[]>([]);
   const [flip, setFlip] = useState(false);
   const [done, setDone] = useState(0);
   const [again, setAgain] = useState(0);
+  const [trimmed, setTrimmed] = useState(0);
   const autoRef = useRef(false);
 
   const dueIds = useMemo(() => srsDue(srs), [srs]);
-  const reviewCards = useMemo<FCard[]>(() => {
+  const allReview = useMemo<FCard[]>(() => {
     const out: FCard[] = [];
     for (const id of dueIds) {
       const box = srs[id].box;
@@ -61,6 +64,7 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
     }
     return out;
   }, [dueIds, vocab, conversations, srs]);
+  const reviewCards = useMemo(() => (prefs.reviewLimit > 0 ? allReview.slice(0, prefs.reviewLimit) : allReview), [allReview, prefs.reviewLimit]);
   const nextDue = useMemo(() => srsNext(srs), [srs]);
   const countOf = (id: DeckId) =>
     id === "review" ? reviewCards.length : id === "vocab" ? vocab.length : id === "conv" ? conversations.length
@@ -73,6 +77,7 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
       : sc === "grammar" ? shuffle(PARTICLES.map(p => ({ id: p.id, front: p.jp, romaji: p.romaji, detail: `${p.name} — ${p.rule}`, kind: "grammar" as LearnKind })))
       : shuffle((sc === "h" ? HIRA : sc === "k" ? KATA : [...HIRA, ...KATA]).map(kanaCard));
     if (!cards.length) return;
+    setTrimmed(sc === "review" ? allReview.length - cards.length : 0);
     setScope(sc); setQueue(cards); setFlip(false); setDone(0); setAgain(0); setPhase("run");
   };
   const rate = (hafal: boolean) => {
@@ -93,8 +98,9 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
   useEffect(() => {
     if (autoRef.current || initialDeck !== "review" || phase !== "setup" || !reviewCards.length) return;
     autoRef.current = true;
-    setScope("review"); setQueue(reviewCards); setFlip(false); setDone(0); setAgain(0); setPhase("run");
-  }, [initialDeck, reviewCards, phase]);
+    setScope("review"); setQueue(reviewCards); setTrimmed(allReview.length - reviewCards.length);
+    setFlip(false); setDone(0); setAgain(0); setPhase("run");
+  }, [initialDeck, reviewCards, allReview.length, phase]);
 
   useEffect(() => {
     if (phase !== "run") return;
@@ -112,15 +118,21 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
   const cur = queue[0];
   const total = done + queue.length;
   const meta = cur?.box ? SRS_BOX_META[cur.box - 1] : null;
+  const iv = prefs.srsIntervals;
   return (
     <Reveal>
       <div className="sec-head"><span className="kanji-badge">四</span>
         <div><h2>Flashcard — 暗記カード</h2>
-          <p>Tebak dalam hati, buka kartunya, lalu nilai dengan jujur. Yang dijawab belum akan diulang sampai hafal. Kartu yang hafal naik tingkat dan dijadwalkan ulang otomatis. Keyboard: <kbd>Spasi</kbd> buka, <kbd>←</kbd> belum, <kbd>→</kbd> hafal.</p></div>
+          <p>Tebak dalam hati, buka kartunya, lalu nilai dengan jujur. Yang dijawab belum akan diulang sampai hafal. Kartu hafal naik tingkat dan dijadwalkan ulang otomatis. Keyboard: <kbd>Spasi</kbd> buka, <kbd>←</kbd> belum, <kbd>→</kbd> hafal.</p></div>
       </div>
 
       {phase === "setup" && (
         <>
+          <div className="toolbar">
+            <span className="chip static">Deck bawaan <b>{DECKS.find(d => d.id === (isDeck(prefs.deckDefault) ? prefs.deckDefault : "h"))!.label}</b></span>
+            <span className="chip static">Batas tinjauan <b>{prefs.reviewLimit === 0 ? "semua" : prefs.reviewLimit}</b></span>
+            <span className="chip static">Jeda tingkat <b>{iv.join(" / ")} hari</b></span>
+          </div>
           <div className="deck-grid">
             {DECKS.map(d => {
               const n = countOf(d.id);
@@ -140,6 +152,11 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
               Belum ada tinjauan yang jatuh tempo. {nextDue > 0 ? <>Jadwal berikutnya <b>{fmtDay.format(nextDue)}</b>.</> : <>Tandai kana, kata, partikel, atau kalimat sebagai hafal supaya masuk jadwal.</>}
             </div>
           )}
+          {allReview.length > reviewCards.length && (
+            <p className="slot-tail" style={{ marginTop: 14 }}>
+              Ada {allReview.length} kartu jatuh tempo, sesi ini mengambil {reviewCards.length} teratas sesuai batas di Pengaturan. Sisanya tetap menunggu dan tidak hilang.
+            </p>
+          )}
         </>
       )}
 
@@ -149,6 +166,7 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
             <span>Sisa <b>{queue.length}</b></span><span>✓ Hafal <b>{done}</b></span><span>↻ Diulang <b>{again}</b></span>
             <span className="chip static">{DECKS.find(d => d.id === scope)!.label}</span>
             {scope === "review" && <span className="chip blue static">Leitner aktif</span>}
+            {trimmed > 0 && <span className="chip gold static">{trimmed} kartu menunggu sesi berikutnya</span>}
           </div>
           <span className="track" style={{ marginBottom: 18 }}>
             <span className="fill" style={{ width: `${total ? done / total * 100 : 0}%`, background: "linear-gradient(90deg,var(--green),var(--teal))" }} />
@@ -163,7 +181,7 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
                 <p className="muted" style={{ fontSize: 11 }}>tebak dulu… <kbd>Spasi</kbd> untuk membuka</p>
               </div>
               <div className="fc-face fc-back">
-                {meta && <span className="fc-box" style={{ color: meta.color, borderColor: meta.color }}>Tingkat {cur.box} → {Math.min(5, cur.box! + 1)} · {SRS_INTERVALS[Math.min(4, cur.box!)]} hari</span>}
+                {meta && <span className="fc-box" style={{ color: meta.color, borderColor: meta.color }}>Tingkat {cur.box} → {Math.min(5, cur.box! + 1)} · {iv[Math.min(4, cur.box!)]} hari</span>}
                 <span className="fr" style={cur.kind === "conv" ? { fontSize: 17 } : undefined}>{cur.romaji}</span>
                 <p className={`fc-detail ${cur.kind === "vocab" || cur.kind === "conv" ? "vocab" : ""}`}>{cur.detail}</p>
                 {cur.kind === "kana" && cur.word && (

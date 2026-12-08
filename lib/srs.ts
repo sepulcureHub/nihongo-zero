@@ -3,7 +3,11 @@ export const SRS_INTERVALS = [1, 3, 7, 14, 30];
 export const SRS_MAX = 5;
 const DAY = 86400000;
 const clampBox = (b: number) => Math.min(SRS_MAX, Math.max(1, b));
-export const schedule = (box: number, now = Date.now()): number => now + SRS_INTERVALS[clampBox(box) - 1] * DAY;
+export const schedule = (box: number, now = Date.now(), intervals: number[] = SRS_INTERVALS): number => {
+  const iv = intervals.length === SRS_MAX ? intervals : SRS_INTERVALS;
+  const days = Math.min(90, Math.max(1, Number(iv[clampBox(box) - 1]) || 1));
+  return now + days * DAY;
+};
 export const srsDue = (srs: Record<string, SrsCard>, now = Date.now()): string[] =>
   Object.keys(srs).filter(id => srs[id].due <= now).sort((a, b) => srs[a].due - srs[b].due || srs[a].box - srs[b].box);
 export const srsBoxes = (srs: Record<string, SrsCard>): number[] => {

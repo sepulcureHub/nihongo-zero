@@ -8,9 +8,10 @@ import { speak } from "@/lib/audio";
 import { Reveal } from "@/components/ui";
 
 export default function KanaTable({ initialRow, initialScript }: { initialRow: string | null; initialScript: string | null }) {
-  const [script, setScript] = useState<Script>(initialScript === "k" ? "k" : "h");
+  const prefs = useStore(s => s.prefs);
+  const [script, setScript] = useState<Script>(initialScript === "k" || initialScript === "h" ? initialScript : prefs.defaultScript);
   const [row, setRow] = useState(initialRow && ROWS.some(r => r.id === initialRow) ? initialRow : "all");
-  const [hideR, setHideR] = useState(false);
+  const [hideR, setHideR] = useState(!prefs.showRomaji);
   const memorized = useStore(s => s.memorized);
   const openKana = useUI(s => s.openKana);
   useEffect(() => {

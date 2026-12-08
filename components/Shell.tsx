@@ -28,6 +28,7 @@ function UserMenu() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const path = usePathname();
   useEffect(() => {
     const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -35,12 +36,13 @@ function UserMenu() {
     window.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDoc); window.removeEventListener("keydown", onKey); };
   }, []);
+  useEffect(() => { setOpen(false); }, [path]);
   if (!enabled && !isDemo) return null;
   const initial = isDemo ? "D" : (name || user?.email || "零").trim().charAt(0).toUpperCase();
   return (
     <div className="user-menu" ref={ref}>
-      <button className={`user-btn ${isDemo ? "demo" : ""}`} onClick={() => setOpen(v => !v)} aria-expanded={open} aria-haspopup="true"
-        title={isDemo ? "Mode Demo" : user?.email ?? "Akun"}>
+      <button className={`user-btn ${isDemo ? "demo" : ""} ${path === "/pengaturan" ? "here" : ""}`} onClick={() => setOpen(v => !v)}
+        aria-expanded={open} aria-haspopup="true" title={isDemo ? "Mode Demo" : user?.email ?? "Akun"}>
         <span className="user-av">{initial}</span>
         <span className={`chev ${open ? "open" : ""}`}>▾</span>
       </button>
@@ -51,7 +53,12 @@ function UserMenu() {
               <p className="mini-label">Mode Demo</p>
               <b className="user-name">Tamu Demo</b>
               <p className="user-mail">Progres tidak disimpan. Habis begitu tab ditutup.</p>
-              <button className="btn btn-sm btn-primary btn-block" role="menuitem"
+              <Link href="/pengaturan" className={`user-item ${path === "/pengaturan" ? "on" : ""}`} role="menuitem" onClick={() => setOpen(false)}>
+                <span className="kanji-badge">設</span>
+                <span><b>Pengaturan</b><small>Tampilan, suara, latihan, data</small></span>
+                <i>→</i>
+              </Link>
+              <button className="btn btn-sm btn-primary btn-block" style={{ marginTop: 10 }} role="menuitem"
                 onClick={() => { setOpen(false); void signOut("/register"); }}>
                 Buat akun supaya progres tersimpan →
               </button>
@@ -65,12 +72,21 @@ function UserMenu() {
               <p className="mini-label">Akun yang masuk</p>
               <b className="user-name">{name}</b>
               <p className="user-mail">{user?.email ?? "mode lokal"}</p>
-              <Link href="/progres" className="btn btn-sm btn-block" onClick={() => setOpen(false)} role="menuitem">✎ Ubah nama panggilan</Link>
-              <button className="btn btn-sm btn-danger btn-block" style={{ marginTop: 8 }} role="menuitem" disabled={busy}
+              <Link href="/pengaturan" className={`user-item ${path === "/pengaturan" ? "on" : ""}`} role="menuitem" onClick={() => setOpen(false)}>
+                <span className="kanji-badge">設</span>
+                <span><b>Pengaturan</b><small>Tampilan, suara, latihan, data</small></span>
+                <i>→</i>
+              </Link>
+              <Link href="/progres" className="user-item" role="menuitem" onClick={() => setOpen(false)}>
+                <span className="kanji-badge">録</span>
+                <span><b>Progres saya</b><small>Grafik, streak, pencapaian</small></span>
+                <i>→</i>
+              </Link>
+              <button className="btn btn-sm btn-danger btn-block" style={{ marginTop: 10 }} role="menuitem" disabled={busy}
                 onClick={() => { setBusy(true); void signOut(); }}>
                 {busy ? "Keluar…" : "⏻ Keluar"}
               </button>
-              <p className="user-note">Progres tersimpan di akun lu. Sebelum pindah perangkat, unduh cadangan dulu dari halaman Progres.</p>
+              <p className="user-note">Progres tersimpan di akun lu. Sebelum pindah perangkat, unduh cadangan dari Pengaturan.</p>
             </>
           )}
         </div>
@@ -89,6 +105,7 @@ export default function Shell() {
   const srs = useStore(s => s.srs);
   const audio = useStore(s => s.audio);
   const setAudio = useStore(s => s.setAudio);
+  const sidebarDefault = useStore(s => s.prefs.sidebarDefault);
   const setPalette = useUI(s => s.setPalette);
   const known = baseKnown(memorized);
   const pct = Math.round(known / 92 * 100);
@@ -101,7 +118,7 @@ export default function Shell() {
     const onScroll = () => setScrolled(window.scrollY > 8);
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
-    let open = window.innerWidth >= 1024;
+    let open = window.innerWidth >= 1024 && useStore.getState().prefs.sidebarDefault;
     try {
       const sv = localStorage.getItem(SIDE_KEY);
       if (sv === "1") open = true; else if (sv === "0") open = false;
@@ -118,6 +135,10 @@ export default function Shell() {
     document.body.classList.toggle("side-closed", !sideOpen);
     document.body.classList.toggle("side-open", sideOpen);
   }, [sideOpen]);
+
+  useEffect(() => {
+    if (window.innerWidth >= 1024) setSideOpen(sidebarDefault);
+  }, [sidebarDefault]);
 
   const toggleSide = () => setSideOpen(o => {
     try { localStorage.setItem(SIDE_KEY, o ? "0" : "1"); } catch { /* lewati */ }
@@ -158,7 +179,7 @@ export default function Shell() {
 
       {isDemo && (
         <div className="demo-banner">
-          <span>🎮 <b>MODE DEMO</b> — semua fitur terbuka, tapi progres <b>tidak disimpan</b> dan hilang saat tab ditutup.</span>
+          <span>🎮 <b>MODE DEMO</b> — semua fitur bisa dicoba, tapi progres <b>tidak disimpan</b> dan hilang saat tab ditutup.</span>
           <button className="demo-banner-link" onClick={() => void signOut("/register")}>
             Buat akun supaya progres tersimpan →
           </button>
@@ -203,7 +224,7 @@ export default function Shell() {
 export function SiteFooter() {
   return (
     <footer className="footer">
-      <p>Suara memakai Web Speech API bawaan browser · Akun lewat Supabase · Progres belajar tersimpan per akun · Romaji sistem Hepburn ·
+      <p>Suara memakai Web Speech API bawaan browser · Akun lewat Supabase Auth · Progres belajar tersimpan per akun · Romaji sistem Hepburn ·
         Dibuat untuk pemula Indonesia yang mau kerja di Jepang — <b className="no-purple">tanpa ungu</b>.</p>
       <button className="btn btn-ghost" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑ Kembali ke atas</button>
     </footer>
