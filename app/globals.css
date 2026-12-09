@@ -1211,6 +1211,19 @@ html[data-motion="off"] .bg-aurora i{animation:none}
   .set-pv-row>div{min-width:100%}
 }
 
+/* ---------- E-5 · sub-grup dropdown & gerbang fase ---------- */
+.drop-group{display:flex;flex-direction:column;gap:6px}
+.drop-group+.drop-group{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line)}
+.drop-group-head{display:flex;align-items:baseline;gap:8px;font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold);padding:2px 4px;font-weight:700}
+.drop-group-head i{font-style:normal;color:var(--muted);letter-spacing:.5px;font-size:10px}
+.drop-group-head span{margin-left:auto;color:var(--faint)}
+.gate-req{display:flex;align-items:center;gap:11px;padding:10px 13px;background:var(--ink);border:1px solid var(--line);border-radius:12px;margin-top:8px;font-size:12.5px}
+.gate-ic{width:24px;height:24px;flex-shrink:0;display:grid;place-items:center;border-radius:8px;font-size:12px;font-weight:700;background:var(--ink2);color:var(--faint);border:1px solid var(--line)}
+.gate-req.done .gate-ic{background:color-mix(in srgb,var(--green) 15%,transparent);color:var(--green);border-color:color-mix(in srgb,var(--green) 45%,transparent)}
+.gate-req b{flex:1;min-width:0}
+.gate-n{color:var(--gold);font-weight:700;white-space:nowrap}
+.gate-req.done .gate-n{color:var(--green)}
+
 /* ---------- 21 · RESPONSIF ---------- */
 @media (max-width:1180px){
   .g4{grid-template-columns:repeat(2,1fr)}

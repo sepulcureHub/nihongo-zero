@@ -64,6 +64,12 @@ export const CHAPTERS = [
   { id: "bab1", label: "BAB 1", title: "Hiragana & Katakana", jp: "仮名", ids: BAB1_IDS },
   { id: "bab2", label: "BAB 2", title: "Tata Bahasa Dasar", jp: "文法", ids: BAB2_IDS }
 ];
+export const BAB2_GROUPS = [
+  { id: "partikel", label: "Partikel & Aturan", jp: "助詞", ids: ["2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "2.7", "2.8", "2.9", "2.10", "2.12", "2.13"] },
+  { id: "pola", label: "Konjugasi & Pola", jp: "活用と文型", ids: ["2.15", "2.16", "2.20", "2.21", "2.22", "2.25", "2.26", "2.28", "2.29", "2.30"] },
+  { id: "kata", label: "Kata, Angka & Kanji", jp: "語彙", ids: ["2.14", "2.17", "2.23", "2.24"] },
+  { id: "ragam", label: "Percakapan & Register", jp: "会話", ids: ["2.11", "2.18", "2.19", "2.27"] }
+];
 function SubReadBar({ sub, title }: { sub: string; title: string }) {
   const subRead = useStore(s => s.subRead);
   const toggleSubRead = useStore(s => s.toggleSubRead);
@@ -96,6 +102,7 @@ export default function MateriClient() {
   const gKnownMap = useStore(s => s.grammarKnown);
   const exMap = useStore(s => s.extraKnown);
   const kjMap = useStore(s => s.kanjiKnown);
+  const subRead = useStore(s => s.subRead);
   const known = baseKnown(memorized);
   const gKnown = grammarKnown(gKnownMap);
   const exKnown = extraKnownCount(exMap);
@@ -114,6 +121,16 @@ export default function MateriClient() {
     return () => { document.removeEventListener("mousedown", onDoc); window.removeEventListener("keydown", onKey); };
   }, []);
   useEffect(() => { setOpenBab(null); }, [sub]);
+  const chapLink = (id: string) => {
+    const s = SUBS.find(x => x.id === id)!;
+    return (
+      <Link key={id} href={`/materi?sub=${id}`} role="menuitem" className={`chap ${sub === id ? "on" : ""}`}>
+        <span className="chap-kanji">{s.kanji}</span>
+        <span className="chap-t"><small>{s.code}</small><b>{s.title}</b><span>{s.desc}</span></span>
+        {sub === id && <span className="chap-check">✓</span>}
+      </Link>
+    );
+  };
 
   return (
     <>
@@ -147,16 +164,14 @@ export default function MateriClient() {
               </button>
               <div className={`drop-body ${open ? "open" : ""}`} role="menu" aria-label={`Daftar sub-bab ${bab.label}`}>
                 <div className="drop-panel">
-                  {bab.ids.map(id => {
-                    const s = SUBS.find(x => x.id === id)!;
-                    return (
-                      <Link key={id} href={`/materi?sub=${id}`} role="menuitem" className={`chap ${sub === id ? "on" : ""}`}>
-                        <span className="chap-kanji">{s.kanji}</span>
-                        <span className="chap-t"><small>{s.code}</small><b>{s.title}</b><span>{s.desc}</span></span>
-                        {sub === id && <span className="chap-check">✓</span>}
-                      </Link>
-                    );
-                  })}
+                  {bab.id === "bab2"
+                    ? BAB2_GROUPS.map(g => (
+                      <div key={g.id} className="drop-group">
+                        <p className="drop-group-head"><b>{g.label}</b><i className="jp">{g.jp}</i><span>{g.ids.filter(id => subRead[id]).length}/{g.ids.length}</span></p>
+                        {g.ids.map(chapLink)}
+                      </div>
+                    ))
+                    : bab.ids.map(chapLink)}
                 </div>
               </div>
             </div>

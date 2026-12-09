@@ -48,6 +48,20 @@ export function fase2Pct(g: Record<string, 1>, convs: Conversation[], ck: Record
   const read = readCount(sr, BAB2_IDS) / BAB2_IDS.length;
   return Math.round((gram * 0.25 + extra * 0.1 + kanji * 0.15 + conv * 0.2 + read * 0.3) * 100);
 }
+export interface GateReq { label: string; done: boolean; cur: number; target: number; unit: string }
+export function fase3Gate(g: Record<string, 1>, convs: Conversation[], ck: Record<string, 1>, sr: Record<string, 1>, ex: Record<string, 1>, kj: Record<string, 1>, runs: QuizRun[]): { reqs: GateReq[]; passed: boolean } {
+  const read = readCount(sr, BAB2_IDS);
+  const f2 = fase2Pct(g, convs, ck, sr, ex, kj);
+  const best = bestPct(runs);
+  const particles = grammarKnown(g) + extraKnownCount(ex);
+  const reqs: GateReq[] = [
+    { label: "Semua sub-bab BAB 2 ditandai paham", done: read >= BAB2_IDS.length, cur: read, target: BAB2_IDS.length, unit: "sub-bab" },
+    { label: "Partikel inti + pelengkap dipahami", done: particles >= PARTICLES.length + EXTRA_PARTICLES.length, cur: particles, target: PARTICLES.length + EXTRA_PARTICLES.length, unit: "partikel" },
+    { label: "Penguasaan Fase 2 minimal 90%", done: f2 >= 90, cur: f2, target: 90, unit: "%" },
+    { label: "Rekor kuis minimal 90%", done: best >= 90, cur: best, target: 90, unit: "%" }
+  ];
+  return { reqs, passed: reqs.every(r => r.done) };
+}
 export const LEVELS = [
   { min: 0, lv: 1, jp: "新入生", id: "Murid Baru" }, { min: 15, lv: 2, jp: "見習い", id: "Pemagang" },
   { min: 35, lv: 3, jp: "修行中", id: "Lagi Berlatih" }, { min: 55, lv: 4, jp: "仮名使い", id: "Pemakai Kana" },

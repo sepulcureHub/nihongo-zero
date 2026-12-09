@@ -7,7 +7,6 @@ import { knownIn, baseKnown, allKanaKnown, bestPct, readCount, BAB2_IDS } from "
 import { todayKey, calcStreak } from "./dates";
 import { schedule, SRS_MAX, srsMature, type SrsCard } from "./srs";
 import { BADGES, type BadgeCtx } from "./badges";
-
 export type LearnKind = "kana" | "vocab" | "grammar" | "conv" | "extra" | "kanji";
 export type Density = "cozy" | "compact";
 export type FontSize = "s" | "m" | "l";
@@ -75,20 +74,20 @@ const cleanPrefs = (p?: Partial<Prefs>): Prefs => {
     reviewLimit: [0, 10, 20, 30, 50].includes(Number(m.reviewLimit)) ? Number(m.reviewLimit) : 0
   };
 };
-
 export interface Toast { id: number; msg: string; undo?: () => void }
 interface UI {
-  palette: boolean; kanaCtx: { g: Group; i: number } | null; toasts: Toast[];
+  palette: boolean; kanaCtx: { g: Group; i: number } | null; toasts: Toast[]; gate: boolean;
   setPalette(b: boolean): void; openKana(g: Group, i: number): void; closeKana(): void;
-  toast(msg: string, undo?: () => void): void; dismiss(id: number): void;
+  setGate(b: boolean): void; toast(msg: string, undo?: () => void): void; dismiss(id: number): void;
 }
 let tid = 0;
 const timers = new Map<number, ReturnType<typeof setTimeout>>();
 export const useUI = create<UI>((set, get) => ({
-  palette: false, kanaCtx: null, toasts: [],
+  palette: false, kanaCtx: null, toasts: [], gate: false,
   setPalette: palette => set({ palette }),
   openKana: (g, i) => set({ kanaCtx: { g, i }, palette: false }),
   closeKana: () => set({ kanaCtx: null }),
+  setGate: gate => set({ gate }),
   toast: (msg, undo) => {
     const id = ++tid;
     set(s => ({ toasts: [...s.toasts.slice(-2), { id, msg, undo }] }));
@@ -99,7 +98,6 @@ export const useUI = create<UI>((set, get) => ({
     set(s => ({ toasts: s.toasts.filter(x => x.id !== id) }));
   }
 }));
-
 export const useStore = create<Data & Actions>()(persist((set, get) => {
   const mark = (field: "memorized" | "vocabKnown" | "grammarKnown" | "convKnown" | "extraKnown" | "kanjiKnown", id: string) => {
     const marking = !get()[field][id];
@@ -317,7 +315,6 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
     return { ...current, ...p, prefs: cleanPrefs(p.prefs) };
   }
 }));
-
 export const snapshot = (): Data => {
   const { memorized, vocab, vocabKnown, runs, flashSessions, name, audio, activityLog, dailyTarget, unlockedBadges, srs, grammarKnown, conversations, convKnown, subRead, extraKnown, kanjiKnown, prefs } = useStore.getState();
   return { memorized, vocab, vocabKnown, runs, flashSessions, name, audio, activityLog, dailyTarget, unlockedBadges, srs, grammarKnown, conversations, convKnown, subRead, extraKnown, kanjiKnown, prefs };

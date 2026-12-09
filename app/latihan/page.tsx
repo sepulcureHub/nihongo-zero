@@ -25,7 +25,7 @@ import { speak, blip } from "@/lib/audio";
 import { CATS, type Vocab, type VocabCat } from "@/lib/vocab";
 import { Reveal, Ring } from "@/components/ui";
 
-type Source = "kana" | "vocab" | "grammar" | "conv" | "extra" | "num" | "conj" | "kanji" | "reg" | "end" | "pola" | "adj" | "demo" | "pot" | "cond" | "juju" | "comp" | "conn" | "nom";
+type Source = "kana" | "vocab" | "grammar" | "conv" | "extra" | "num" | "conj" | "kanji" | "reg" | "end" | "pola" | "adj" | "demo" | "pot" | "cond" | "juju" | "comp" | "conn" | "nom" | "gate";
 type Mode = "h" | "k" | "mix";
 type Scope = "base" | "all";
 type Dir = "read" | "write" | "listen";
@@ -51,7 +51,8 @@ const SOURCES: { id: Source; jp: string; label: string; desc: string; color: str
   { id: "conj", jp: "活", label: "Konjugasi", desc: "です・ます・て-form kata kerja", color: "var(--blue)", href: "/materi?sub=2.15" },
   { id: "kanji", jp: "漢", label: "Kanji", desc: "Bacaan 30 kanji dasar", color: "var(--danger)", href: "/materi?sub=2.17" },
   { id: "reg", jp: "敬", label: "Sopan & Santai", desc: "Biasa ↔ sopan, 敬語, singkatan", color: "var(--info)", href: "/materi?sub=2.18" },
-  { id: "end", jp: "終", label: "Partikel Akhir", desc: "な じゃん よね でしょうか", color: "var(--warn)", href: "/materi?sub=2.19" }
+  { id: "end", jp: "終", label: "Partikel Akhir", desc: "な じゃん よね でしょうか", color: "var(--warn)", href: "/materi?sub=2.19" },
+  { id: "gate", jp: "検", label: "Uji Kelulusan", desc: "Campuran semua materi BAB 2 · syarat gerbang Fase 3", color: "var(--red)", href: "/ke-jepang" }
 ];
 const MODES: { id: Mode; label: string; jp: string }[] = [
   { id: "h", label: "Hiragana", jp: "ひらがな" }, { id: "k", label: "Katakana", jp: "カタカナ" }, { id: "mix", label: "Campur", jp: "混合" }
@@ -145,6 +146,16 @@ function fixedPool(kind: Fixed): QItem[] {
     render: "jp" as Render, promptClass: kind === "kanji" || kind === "num" ? "qj qj-word" : "qj qj-arti"
   }));
 }
+function gatePool(): QItem[] {
+  const o: PoolOpts = { source: "grammar", dir: "write", mode: "mix", scope: "base", category: "all", vocab: [], conversations: [], convCat: "all", convFill: false, paletteOn: false, patForm: "all" };
+  return [
+    ...particlePool(o, false), ...particlePool(o, true),
+    ...fixedPool("num"), ...fixedPool("conj"), ...fixedPool("kanji"), ...fixedPool("reg"), ...fixedPool("end"),
+    ...fixedPool("adj"), ...fixedPool("demo"), ...fixedPool("pot"), ...fixedPool("cond"), ...fixedPool("juju"),
+    ...fixedPool("comp"), ...fixedPool("conn"), ...fixedPool("nom"),
+    ...PAT_DRILLS.map(d => ({ id: d.id, kind: "pola" as Source, jp: d.kana, prompt: d.prompt, answer: d.answer, arti: d.arti, hint: d.hint, render: "jp" as Render, promptClass: "qj qj-arti" }))
+  ];
+}
 function makePool(o: PoolOpts): QItem[] {
   if (o.source === "kana") return kanaPool(o);
   if (o.source === "vocab") return vocabPool(o);
@@ -152,6 +163,7 @@ function makePool(o: PoolOpts): QItem[] {
   if (o.source === "extra") return particlePool(o, true);
   if (o.source === "conv") return convPool(o);
   if (o.source === "pola") return patternPool(o);
+  if (o.source === "gate") return gatePool();
   return fixedPool(o.source);
 }
 function distractors(item: QItem, pool: QItem[]): string[] {
@@ -210,6 +222,9 @@ export default function Latihan() {
   const answerRef = useRef<(i: number) => void>(() => {});
   const startRef = useRef<() => void>(() => {});
   useEffect(() => { gRef.current = g; }, [g]);
+  useEffect(() => {
+    if (useUI.getState().gate) { useUI.getState().setGate(false); setSource("gate"); setCount(20); }
+  }, []);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   const seconds = prefs.quizSeconds;
@@ -356,7 +371,7 @@ export default function Latihan() {
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">練</span> Latihan · 練習</p>
         <h1>Latihan — ukur yang lu tahu, bukan yang lu rasa</h1>
-        <p className="lead">Sembilan belas sumber soal: kana, kosakata, partikel inti dan pelengkap, pola bentuk, perbandingan, penyambung kalimat, nominalisasi の・こと, kata sifat, kata tunjuk, potensial, kondisional, 授受, percakapan, angka dan waktu, konjugasi, kanji, sopan dan santai, serta partikel akhir. Nilai awalnya mengikuti Pengaturan, dan tetap bisa lu ubah di sini. Keyboard: <kbd>1</kbd>–<kbd>9</kbd> menjawab, <kbd>H</kbd> petunjuk, <kbd>R</kbd> ulang audio.</p>
+        <p className="lead">Dua puluh sumber soal: kana, kosakata, partikel inti dan pelengkap, pola bentuk, perbandingan, penyambung kalimat, nominalisasi の・こと, kata sifat, kata tunjuk, potensial, kondisional, 授受, percakapan, angka dan waktu, konjugasi, kanji, sopan dan santai, partikel akhir, dan uji kelulusan campuran. Nilai awalnya mengikuti Pengaturan, dan tetap bisa lu ubah di sini. Keyboard: <kbd>1</kbd>–<kbd>9</kbd> menjawab, <kbd>H</kbd> petunjuk, <kbd>R</kbd> ulang audio.</p>
         <div className="head-row">
           <span className="chip gold static">Rekor <b>{record}%</b></span>
           <span className="chip static">Dimainkan <b>{runs.length}×</b></span>
