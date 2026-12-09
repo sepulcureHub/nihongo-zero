@@ -53,7 +53,8 @@ const BASE_PAGES = [
   { label: "Kamus", jp: "辞 · ことば帳", href: "/kamus" },
   { label: "Latihan", jp: "練 · 小テスト", href: "/latihan" },
   { label: "Progres", jp: "録 · ダッシュボード", href: "/progres" },
-  { label: "Ke Jepang", jp: "道 · 日本への道", href: "/ke-jepang" }
+  { label: "Ke Jepang", jp: "道 · 日本への道", href: "/ke-jepang" },
+  { label: "Minna no Nihongo", jp: "皆 · みんなの日本語", href: "/minna" }
 ];
 const PAGES = [
   ...BASE_PAGES,

@@ -18,7 +18,8 @@ const NAV = [
   { href: "/kamus", kanji: "辞", label: "Kamus", jp: "ことば帳" },
   { href: "/latihan", kanji: "練", label: "Latihan", jp: "小テスト" },
   { href: "/progres", kanji: "六", label: "Progres", jp: "学習記録" },
-  { href: "/ke-jepang", kanji: "七", label: "Ke Jepang", jp: "日本への道" }
+  { href: "/ke-jepang", kanji: "七", label: "Ke Jepang", jp: "日本への道" },
+  { href: "/minna", kanji: "皆", label: "Minna no Nihongo", jp: "みんなの日本語" }
 ];
 const SIDE_KEY = "nihongo-zero-sidebar";
 
@@ -214,7 +215,7 @@ export default function Shell() {
       <nav className="bottombar" aria-label="Navigasi">
         {NAV.map(n => (
           <Link key={n.href} href={n.href} className={`bottom-link ${path === n.href ? "on" : ""}`}>
-            <span>{n.kanji}</span><small>{n.label === "Mulai di Sini" ? "Mulai" : n.label}</small>
+            <span>{n.kanji}</span><small>{n.label === "Mulai di Sini" ? "Mulai" : n.label === "Minna no Nihongo" ? "Minna" : n.label}</small>
           </Link>
         ))}
       </nav>
