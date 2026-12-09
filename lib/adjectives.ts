@@ -91,7 +91,7 @@ export function conjAdj(kana: string, type: AdjType, form: AdjForm, polite: bool
       case "neg": return { text: stem + "くない" + (polite ? "です" : ""), formula: `${stem} + くない${polite ? " + です" : ""}` };
       case "past": return { text: stem + "かった" + (polite ? "です" : ""), formula: `${stem} + かった${polite ? " + です" : ""}` };
       case "pastneg": return { text: stem + "くなかった" + (polite ? "です" : ""), formula: `${stem} + くなかった${polite ? " + です" : ""}` };
-      case "te": return { text: stem + "くて", formula: `${stem} + くて — tidak berubah dù sopan atau biasa` };
+      case "te": return { text: stem + "くて", formula: `${stem} + くて — tidak berubah walau sopan atau biasa` };
       case "adv": return { text: stem + "く", formula: `${stem} + く — jadi keterangan kata kerja` };
       case "noun": return { text: base, formula: `${base} langsung di depan kata benda, tanpa な` };
     }

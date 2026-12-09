@@ -3,12 +3,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import ThemeToggle from "./ThemeToggle";
 import { supabaseEnabled, supabaseStatus, STATUS_MESSAGE } from "@/lib/supabase/env";
+import { BADGES } from "@/lib/badges";
 
 const BULLETS = [
   { k: "仮", t: "208 kana", d: "Hiragana, katakana, dakuten, yōon. Dengar, tulis, hafal." },
   { k: "助", t: "9 partikel inti", d: "Aturan pakai yang jelas, plus kalimat percakapan berdialog." },
   { k: "復", t: "Jadwal tinjauan", d: "SRS Leitner lima tingkat yang menjaga hafalan tidak hilang." },
-  { k: "録", t: "Progres yang jujur", d: "Streak, target harian, heatmap, dan 26 pencapaian." }
+  { k: "録", t: "Progres yang jujur", d: `Streak, target harian, heatmap, dan ${BADGES.length} pencapaian.` }
 ];
 
 export default function AuthCard({

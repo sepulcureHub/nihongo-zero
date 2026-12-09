@@ -69,7 +69,7 @@ export const END_GROUPS: EndParticle[] = [
   {
     id: "tame-jan", level: "tame", mark: "じゃん", name: "Konfirmasi akrab",
     feel: "Meminta setuju atas hal yang sudah jelas bagi kedua pihak.",
-    when: "Saat lu menunjuk sesuatu yang очевидно dan ingin teman mengangguk.",
+    when: "Saat lu menunjuk sesuatu yang sudah jelas dan ingin teman mengangguk.",
     avoid: "Sangat kasual. Di chat kerja, ganti dengan よね atau ですね.",
     sentences: [
       s("tj1", "それ、いいじゃん。", "sore, ii jan.", "Itu bagus, kan.", "Berasal dari じゃない. Nada setuju sambil sedikit kagum."),
@@ -218,7 +218,7 @@ export const END_GROUPS: EndParticle[] = [
     sentences: [
       s("kg1", "お手洗いはあちらにございます。", "otearai wa achira ni gozaimasu.", "Toilet ada di sebelah sana.", "あります menjadi ございます. あちら menggantikan あそこ."),
       s("kg2", "資料はこちらにございます。", "shiryou wa kochira ni gozaimasu.", "Dokumennya ada di sini.", "Sangat sering dipakai saat menyerahkan dokumen."),
-      s("kg3", "何かご質問はございますか。", "nanika goshitsumon wa gozaimasu ka.", "Apakah ada pertanyaan?", "Penutup presentasi yang sopan.", r("いいえ、大丈夫です。ありがとうござました。", "iie, daijoubu desu. arigatou gozaimashita.", "Tidak ada. Terima kasih."))
+      s("kg3", "何かご質問はございますか。", "nanika goshitsumon wa gozaimasu ka.", "Apakah ada pertanyaan?", "Penutup presentasi yang sopan.", r("いいえ、大丈夫です。ありがとうございました。", "iie, daijoubu desu. arigatou gozaimashita.", "Tidak ada. Terima kasih."))
     ]
   },
   {
@@ -245,7 +245,7 @@ export const END_GROUPS: EndParticle[] = [
   },
   {
     id: "saikou-degozaimasu", level: "saikou", mark: "でございます", name: "Kopula tertinggi",
-    feel: "Bentuk paling hormat dari です. Dipakai untuk menyatakan identitas atau facts resmi.",
+    feel: "Bentuk paling hormat dari です. Dipakai untuk menyatakan identitas atau fakta resmi.",
     when: "Memperkenalkan diri ke pelanggan, menyebutkan harga, atau menjelaskan produk.",
     avoid: "Tidak dipakai di percakapan internal. Terlalu berat untuk rekan kerja.",
     sentences: [

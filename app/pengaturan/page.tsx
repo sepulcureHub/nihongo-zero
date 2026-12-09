@@ -566,7 +566,7 @@ export default function Pengaturan() {
           <div className="mini-card">
             <p className="mini-label">Cara sistem ini bekerja</p>
             <p style={{ fontSize: 12.5, lineHeight: 1.85 }} className="muted">
-              Materi hanya berisi bacaan dan alat bantu. Semua ujian ada di halaman Latihan. Kartu yang lu tandai hafal masuk jadwal Leitner lima tingkat, lalu muncul lagi di deck Tinjauan Hari Ini. Kosakata dan kalimat yang lu tambah atau hapus otomatis tersinkron ke akun lu. Progres disimpan per akun di perangkat ini dan di Supabase, jadi tetap ada dù lu keluar lalu masuk lagi.
+              Materi hanya berisi bacaan dan alat bantu. Semua ujian ada di halaman Latihan. Kartu yang lu tandai hafal masuk jadwal Leitner lima tingkat, lalu muncul lagi di deck Tinjauan Hari Ini. Kosakata dan kalimat yang lu tambah atau hapus otomatis tersinkron ke akun lu. Progres disimpan per akun di perangkat ini dan di Supabase, jadi tetap ada walau lu keluar lalu masuk lagi.
             </p>
           </div>
           <div className="cta-row" style={{ marginTop: 16 }}>

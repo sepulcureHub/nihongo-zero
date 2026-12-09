@@ -33,7 +33,7 @@ export default function Potential() {
       <div className="card prose">
         <p>Bentuk potensial menyatakan <b>bisa</b>. Ini pertanyaan pertama yang lu terima di wawancara kerja: 日本語が話せますか. Karena itu bentuk ini bukan pelengkap — dia salah satu yang paling cepat terpakai dari seluruh tata bahasa dasar.</p>
         <p>Yang bikin menarik: setelah jadi potensial, <b>semua kata kerja berubah golongan</b>. かえる, たべられる, dan できる semuanya berkonjugasi seperti kata kerja grup 2, apa pun golongan asalnya. Jadi lu cuma perlu hafal satu pola lanjutan untuk semuanya.</p>
-        <p>Bentuk perintah ada di sisi lain. Bahasa Jepang punya tangga kekasaran yang tajam: dari て yang ringan, ke なさい yang tegas tapi sopan, sampai ろ yang keras. Salah pilih tingkat bisa membuat lu terdengar kasar dù tata bahasanya benar.</p>
+        <p>Bentuk perintah ada di sisi lain. Bahasa Jepang punya tangga kekasaran yang tajam: dari て yang ringan, ke なさい yang tegas tapi sopan, sampai ろ yang keras. Salah pilih tingkat bisa membuat lu terdengar kasar walau tata bahasanya benar.</p>
         <p className="muted">Halaman ini alat bantu, bukan ujian. Untuk mengukur hafalan, buka <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>Latihan</Link> dengan sumber <b>Potensial</b>. Golongan kata kerja ada di <Link href="/materi?sub=2.16" style={{ color: "var(--blue)", fontWeight: 700 }}>Kata Kerja &amp; Bentuk て →</Link></p>
       </div>
 

@@ -14,6 +14,9 @@ import { DEMO_ROWS } from "@/lib/demonstratives";
 import { POT_VERBS } from "@/lib/potential";
 import { COND_WORDS, COND_META } from "@/lib/conditional";
 import { J_VERBS } from "@/lib/juju";
+import { COMP_PATTERNS } from "@/lib/comparison";
+import { CONN_PATTERNS } from "@/lib/connectors";
+import { NOM_PATTERNS } from "@/lib/nominalization";
 import type { Vocab } from "@/lib/vocab";
 import type { Conversation } from "@/lib/conversation";
 import { useLockBody } from "./ui";
@@ -44,6 +47,9 @@ const BASE_PAGES = [
   { label: "Potensial & Perintah", jp: "能 · 可能形と命令形", href: "/materi?sub=2.25" },
   { label: "Kondisional", jp: "条 · と ば たら なら", href: "/materi?sub=2.26" },
   { label: "Memberi & Menerima", jp: "授 · 授受表現", href: "/materi?sub=2.27" },
+  { label: "Perbandingan", jp: "比 · 比較の表現", href: "/materi?sub=2.28" },
+  { label: "Penyambung Kalimat", jp: "続 · 接続の表現", href: "/materi?sub=2.29" },
+  { label: "Kata Benda Kerja の・こと", jp: "名 · 名詞化", href: "/materi?sub=2.30" },
   { label: "Kamus", jp: "辞 · ことば帳", href: "/kamus" },
   { label: "Latihan", jp: "練 · 小テスト", href: "/latihan" },
   { label: "Progres", jp: "録 · ダッシュボード", href: "/progres" },
@@ -122,8 +128,14 @@ export default function CommandPalette() {
       .map(m => ({ key: "m" + m.id, icon: m.mark, label: `${m.mark} — ${m.name}`, sub: m.core, run: go("/materi?sub=2.26") }));
     const jv = J_VERBS.filter(x => x.base.includes(q.trim()) || x.romaji.includes(ql) || x.keigo.includes(q.trim())).slice(0, 2)
       .map(x => ({ key: "u" + x.base, icon: "授", label: `${x.base} → ${x.keigo}`, sub: x.use, run: go("/materi?sub=2.27") }));
+    const cp = COMP_PATTERNS.filter(p => p.mark.includes(q.trim()) || p.name.toLowerCase().includes(ql) || p.meaning.toLowerCase().includes(ql)).slice(0, 2)
+      .map(p => ({ key: "cp" + p.id, icon: "比", label: `${p.mark} — ${p.name}`, sub: p.meaning, run: go("/materi?sub=2.28") }));
+    const cn = CONN_PATTERNS.filter(p => p.mark.includes(q.trim()) || p.name.toLowerCase().includes(ql) || p.meaning.toLowerCase().includes(ql)).slice(0, 2)
+      .map(p => ({ key: "cn" + p.id, icon: "続", label: `${p.mark} — ${p.name}`, sub: p.meaning, run: go("/materi?sub=2.29") }));
+    const nm = NOM_PATTERNS.filter(p => p.mark.includes(q.trim()) || p.name.toLowerCase().includes(ql) || p.meaning.toLowerCase().includes(ql)).slice(0, 2)
+      .map(p => ({ key: "nm" + p.id, icon: "名", label: `${p.mark} — ${p.name}`, sub: p.meaning, run: go("/materi?sub=2.30") }));
     const pages = PAGES.filter(p => p.label.toLowerCase().includes(ql)).slice(0, 6).map(p => ({ key: "p" + p.href, icon: p.jp[0], label: p.label, sub: p.jp, run: go(p.href) }));
-    return [...kana, ...aj, ...dm, ...pv, ...cw, ...cm, ...jv, ...ex, ...kj, ...rg, ...kg, ...eg, ...pt, ...voc, ...conv, ...pages];
+    return [...kana, ...aj, ...dm, ...pv, ...cw, ...cm, ...jv, ...cp, ...cn, ...nm, ...ex, ...kj, ...rg, ...kg, ...eg, ...pt, ...voc, ...conv, ...pages];
   }, [q, vocab, conversations, router, setPalette, openKana]);
 
   useEffect(() => { setActive(0); }, [q]);

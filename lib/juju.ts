@@ -57,7 +57,7 @@ export function buildJuju(giver: JPerson, receiver: JPerson, view: JView, keigo:
       jp: `${g.jp}は ${r.jp}に ${obj}${verb}。`,
       romaji: `${g.romaji} wa ${r.romaji} ni ${objR} ${verbR}.`,
       arti: `${g.label} ${act} ${objA} ke saya.`,
-      note: `Penerimanya saya, jadi wajib くれる dù subjeknya pemberi.${useKeigo ? " くださる adalah bentuk hormat dari くれる." : ""}`
+      note: `Penerimanya saya, jadi wajib くれる walau subjeknya pemberi.${useKeigo ? " くださる adalah bentuk hormat dari くれる." : ""}`
     };
   }
   const useKeigo = keigo && r.honor;
@@ -83,7 +83,7 @@ export const J_RULES: JRule[] = [
 export interface JExample { id: string; jp: string; romaji: string; arti: string; note: string }
 export const J_EXAMPLES: JExample[] = [
   { id: "jx1", jp: "わたしは 田中さんに 本を あげます。", romaji: "watashi wa tanaka-san ni hon o agemasu.", arti: "Saya memberi buku ke Tanaka.", note: "Saya pemberi, penerima bukan saya. Pakai あげる." },
-  { id: "jx2", jp: "田中さんは わたしに 本を くれます。", romaji: "tanaka-san wa watashi ni hon o kuremasu.", arti: "Tanaka memberi buku ke saya.", note: "Penerima saya, jadi くれる dù subjeknya Tanaka." },
+  { id: "jx2", jp: "田中さんは わたしに 本を くれます。", romaji: "tanaka-san wa watashi ni hon o kuremasu.", arti: "Tanaka memberi buku ke saya.", note: "Penerima saya, jadi くれる walau subjeknya Tanaka." },
   { id: "jx3", jp: "わたしは 田中さんに 本を もらいます。", romaji: "watashi wa tanaka-san ni hon o moraimasu.", arti: "Saya menerima buku dari Tanaka.", note: "Sudut pandang penerima. Tanaka jadi sumber, ditandai に." },
   { id: "jx4", jp: "わたしは 先生に 本を 差し上げます。", romaji: "watashi wa sensei ni hon o sashiagemasu.", arti: "Saya memberi buku ke guru.", note: "Penerima atasan, jadi あげる naik jadi 差し上げる." },
   { id: "jx5", jp: "先生は わたしに 本を くださいます。", romaji: "sensei wa watashi ni hon o kudasaimasu.", arti: "Guru memberi buku ke saya.", note: "Pemberi atasan, penerima saya. くれる naik jadi くださる." },

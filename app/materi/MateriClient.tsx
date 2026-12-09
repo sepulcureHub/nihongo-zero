@@ -24,6 +24,9 @@ import Demonstratives from "./Demonstratives";
 import Potential from "./Potential";
 import Conditional from "./Conditional";
 import Juju from "./Juju";
+import Comparison from "./Comparison";
+import Connectors from "./Connectors";
+import Nominalization from "./Nominalization";
 import KanaTable from "./KanaTable";
 import WritePractice from "./WritePractice";
 import Flashcards from "./Flashcards";
@@ -52,7 +55,10 @@ export const SUBS = [
   { id: "2.24", code: "BAB 2 · SUB 2.24", kanji: "指", title: "Kata Tunjuk & Tanya", desc: "こそあど. Peta enam baris empat kolom, jarak psikologis, dan versi sopan." },
   { id: "2.25", code: "BAB 2 · SUB 2.25", kanji: "能", title: "Potensial & Perintah", desc: "可能形と命令形. Bisa melakukan, partikel が, ら抜き, dan tangga kekasaran perintah." },
   { id: "2.26", code: "BAB 2 · SUB 2.26", kanji: "条", title: "Kondisional", desc: "と・ば・たら・なら. Empat cara bilang kalau, alat banding, dan uji cepat memilih." },
-  { id: "2.27", code: "BAB 2 · SUB 2.27", kanji: "授", title: "Memberi & Menerima", desc: "授受表現. あげる・くれる・もらう, arah pemberian, bentuk て, dan versi 敬語." }
+  { id: "2.27", code: "BAB 2 · SUB 2.27", kanji: "授", title: "Memberi & Menerima", desc: "授受表現. あげる・くれる・もらう, arah pemberian, bentuk て, dan versi 敬語." },
+  { id: "2.28", code: "BAB 2 · SUB 2.28", kanji: "比", title: "Perbandingan", desc: "比較の表現. より・のほうが・いちばん・ほど・くらい, membandingkan dan memperkirakan kadar." },
+  { id: "2.29", code: "BAB 2 · SUB 2.29", kanji: "続", title: "Penyambung Kalimat", desc: "接続の表現. ので・けど・し・ても・それに・そして・だから, menyambung alasan dan kontras." },
+  { id: "2.30", code: "BAB 2 · SUB 2.30", kanji: "名", title: "Kata Benda Kerja の・こと", desc: "名詞化. Membungkus kalimat jadi kata benda: のがすき, ことができる, ことにする, ことになっている." }
 ];
 export const CHAPTERS = [
   { id: "bab1", label: "BAB 1", title: "Hiragana & Katakana", jp: "仮名", ids: BAB1_IDS },
@@ -186,6 +192,9 @@ export default function MateriClient() {
         {sub === "2.25" && <Potential />}
         {sub === "2.26" && <Conditional />}
         {sub === "2.27" && <Juju />}
+        {sub === "2.28" && <Comparison />}
+        {sub === "2.29" && <Connectors />}
+        {sub === "2.30" && <Nominalization />}
         <SubReadBar sub={sub} title={active.title} />
         {!particle && (
           <div className="sub-nav">

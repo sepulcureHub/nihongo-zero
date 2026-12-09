@@ -35,7 +35,7 @@ export const EXTRA_PARTICLES: ExtraParticle[] = [
     ],
     compare: [
       { other: "まで", note: "から titik awal, まで titik akhir. Keduanya sering muncul bersama membentuk rentang." },
-      { other: "ので", note: "から terasa subjektif dan tegas, ので terasa客观 dan lebih sopan. Untuk atasan, ので lebih aman." }
+      { other: "ので", note: "から terasa subjektif dan tegas, ので terasa objektif dan lebih sopan. Untuk atasan, ので lebih aman." }
     ],
     mistakes: ["Memakai に untuk rentang waktu yang jelas punya awal dan akhir.", "Menulis からは sebagai はから — urutan partikel tidak boleh dibalik."],
     memory: "から = garis start. Bisa start tempat, start waktu, atau start alasan."

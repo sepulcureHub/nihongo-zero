@@ -7,7 +7,7 @@ import { Reveal } from "@/components/ui";
 
 const RESULT: Record<CondKind, { jp: string; romaji: string; arti: string }> = {
   to: { jp: "駅があります。", romaji: "eki ga arimasu.", arti: "ada stasiun." },
-  ba: { jp: "間に合います。", romaji: "ma ni aimasu.", arti: "akan kịp." },
+  ba: { jp: "間に合います。", romaji: "ma ni aimasu.", arti: "akan sempat." },
   tara: { jp: "電話してください。", romaji: "denwa shite kudasai.", arti: "tolong telepon." },
   nara: { jp: "このアプリがいいです。", romaji: "kono apuri ga ii desu.", arti: "aplikasi ini bagus." }
 };

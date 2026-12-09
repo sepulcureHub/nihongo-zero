@@ -54,7 +54,7 @@ export const COUNTERS: Counter[] = [
   { id: "nin", suffix: "〜人", use: "Orang", note: "Satu dan dua tidak beraturan: ひとり, ふたり. Empat pakai よにん, bukan しにん.", forms: ["ひとり", "ふたり", "さんにん", "よにん", "ごにん", "ろくにん", "ななにん", "はちにん", "きゅうにん", "じゅうにん"] },
   { id: "mai", suffix: "〜枚", use: "Benda tipis: kertas, piring, kaos", note: "Tidak ada perubahan bunyi. Counter paling aman untuk pemula.", forms: ["いちまい", "にまい", "さんまい", "よんまい", "ごまい", "ろくまい", "ななまい", "はちまい", "きゅうまい", "じゅうまい"] },
   { id: "hon", suffix: "〜本", use: "Benda panjang: pena, botol, jalan", note: "Berubah di 1, 3, 6, 8, 10: ぽん / ぼん.", forms: ["いっぽん", "にほん", "さんぼん", "よんほん", "ごほん", "ろっぽん", "ななほん", "はっぽん", "きゅうほん", "じゅっぽん"] },
-  { id: "satsu", suffix: "〜冊", use: "Buku dan majalah", note: "Berubah di 1, 8, 10 menjadi さつ dengan促音.", forms: ["いっさつ", "にさつ", "さんさつ", "よんさつ", "ごさつ", "ろくさつ", "ななさつ", "はっさつ", "きゅうさつ", "じゅっさつ"] },
+  { id: "satsu", suffix: "〜冊", use: "Buku dan majalah", note: "Berubah di 1, 8, 10 menjadi さつ dengan 促音.", forms: ["いっさつ", "にさつ", "さんさつ", "よんさつ", "ごさつ", "ろくさつ", "ななさつ", "はっさつ", "きゅうさつ", "じゅっさつ"] },
   { id: "hiki", suffix: "〜匹", use: "Hewan kecil", note: "Berubah di 1, 3, 6, 8, 10: ぴき / びき.", forms: ["いっぴき", "にひき", "さんびき", "よんひき", "ごひき", "ろっぴき", "ななひき", "はっぴき", "きゅうひき", "じゅっぴき"] },
   { id: "dai", suffix: "〜台", use: "Mesin dan kendaraan", note: "Tidak ada perubahan bunyi.", forms: ["いちだい", "にだい", "さんだい", "よんだい", "ごだい", "ろくだい", "ななだい", "はちだい", "きゅうだい", "じゅうだい"] },
   { id: "kai", suffix: "〜回", use: "Frekuensi, berapa kali", note: "Berubah di 1, 6, 8, 10 menjadi かい dengan 促音.", forms: ["いっかい", "にかい", "さんかい", "よんかい", "ごかい", "ろっかい", "ななかい", "はっかい", "きゅうかい", "じゅっかい"] },

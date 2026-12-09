@@ -2,7 +2,7 @@ export interface BadgeCtx {
   hiraKnown: number; kataKnown: number; baseKanaKnown: number; allKanaKnown: number;
   vocabTotal: number; vocabKnown: number; customVocab: number;
   quizRuns: number; bestQuizPct: number; flashSessions: number;
-  streak: number; totalActions: number; srsTotal: number; srsMature: number;
+  streak: number; totalActions: number; srsTotal: number; srsMature: number; srsBox5: number;
   grammarKnown: number; convTotal: number; convKnown: number; convDialogs: number;
   subRead: number; bab2Read: number; extraKnown: number; kanjiKnown: number;
 }
@@ -28,7 +28,7 @@ export const BADGES: Badge[] = [
   { id: "actions-100", name: "Seratus Langkah", jp: "百歩", icon: "⚔️", desc: "Seratus aksi belajar tercatat.", condition: c => c.totalActions >= 100 },
   { id: "srs-20", name: "Terjadwal", jp: "記憶計画", icon: "🗓️", desc: "20 kartu masuk jadwal tinjauan.", condition: c => c.srsTotal >= 20 },
   { id: "srs-mature-25", name: "Ingatan Kuat", jp: "強固", icon: "🧠", desc: "25 kartu naik ke tingkat 4 atau 5.", condition: c => c.srsMature >= 25 },
-  { id: "srs-box5-10", name: "Ingatan Jangka Panjang", jp: "長期記憶", icon: "⏳", desc: "10 kartu tembus tingkat 5, jarak 30 hari.", condition: c => c.srsMature >= 10 && c.srsTotal >= 10 },
+  { id: "srs-box5-10", name: "Ingatan Jangka Panjang", jp: "長期記憶", icon: "⏳", desc: "10 kartu tembus tingkat 5, jarak 30 hari.", condition: c => c.srsBox5 >= 10 },
   { id: "first-particle", name: "Partikel Pertama", jp: "助詞入門", icon: "🧩", desc: "Satu partikel sudah lu pahami.", condition: c => c.grammarKnown >= 1 },
   { id: "phase2-open", name: "Fase 2 Terbuka", jp: "第二章", icon: "🚪", desc: "46 kana hafal dan partikel mulai dipelajari.", condition: c => c.baseKanaKnown >= 46 && c.grammarKnown >= 1 },
   { id: "particles-9", name: "Sembilan Partikel", jp: "助詞皆伝", icon: "🔗", desc: "Semua partikel inti sudah lu pahami.", condition: c => c.grammarKnown >= 9 },
@@ -46,5 +46,5 @@ export const BADGES: Badge[] = [
   { id: "interaction-read", name: "Bisa Berinteraksi", jp: "授受習得", icon: "🤝", desc: "Potensial, kondisional, dan 授受 sudah dipahami.", condition: c => c.bab2Read >= 27 },
   { id: "read-22", name: "Fondasi Kuat", jp: "基礎堅固", icon: "🧭", desc: "Dua puluh dua sub-bab ditandai sudah paham.", condition: c => c.subRead >= 22 },
   { id: "read-27", name: "N5 di Tangan", jp: "基礎完了", icon: "🏔️", desc: "Dua puluh tujuh sub-bab ditandai sudah paham.", condition: c => c.subRead >= 27 },
-  { id: "bab2-done", name: "BAB 2 Selesai", jp: "第二章修了", icon: "🏆", desc: "Seluruh 27 sub-bab tata bahasa sudah dipahami.", condition: c => c.bab2Read >= 27 }
+  { id: "bab2-done", name: "BAB 2 Selesai", jp: "第二章修了", icon: "🏆", desc: "Seluruh 30 sub-bab tata bahasa sudah dipahami.", condition: c => c.bab2Read >= 30 }
 ];

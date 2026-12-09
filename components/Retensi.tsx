@@ -10,7 +10,7 @@ import { readCount, BAB1_IDS, BAB2_IDS } from "@/lib/stats";
 import { srsBoxes, srsDue, srsMature, srsForecast, srsNext, SRS_BOX_META } from "@/lib/srs";
 import { Ring } from "./ui";
 
-const TARGETS = [5, 10, 15, 20];
+const TARGETS = [5, 10, 15, 20, 30];
 const fmtDay = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
 const BAB_LABELS: Record<string, string> = {
   "1.1": "Pengenalan", "1.2": "Tabel Kana", "1.3": "Aturan Baca", "1.4": "Menulis", "1.5": "Flashcard",
@@ -32,7 +32,7 @@ export function StreakTargetCard() {
     <div className="card">
       <div className="srs-head" style={{ marginBottom: 0 }}>
         <p className="mini-label" style={{ flex: 1 }}>Streak dan target harian</p>
-        <Link href="/pengaturan#set-belajar" className="btn btn-sm">⚙ Atur target</Link>
+        <Link href="/pengaturan#set-latihan" className="btn btn-sm">⚙ Atur target</Link>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", marginTop: 12 }}>
         <Ring pct={pct} size={96} stroke={9} color={done ? "var(--green)" : "var(--gold)"} />

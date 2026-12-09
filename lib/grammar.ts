@@ -165,7 +165,7 @@ export const PARTICLES: Particle[] = [
     ],
     compare: [
       { other: "や", note: "と daftar lengkap, や daftar contoh yang belum habis. Memilih yang tepat bikin kalimat lu terdengar presisi." },
-      { other: "に", note: "orang と一起做, orang に satu arah. Bertemu dan bicara bisa pakai keduanya dengan nuansa berbeda." },
+      { other: "に", note: "orang と berarti melakukan bersama, orang に satu arah. Bertemu dan bicara bisa pakai keduanya dengan nuansa berbeda." },
       { other: "で", note: "と untuk orang yang menemani, で untuk alat yang dipakai. Jangan pakai で untuk teman." }
     ],
     mistakes: [
@@ -184,7 +184,7 @@ export const PARTICLES: Particle[] = [
       { title: "Juga", form: "A も …", explain: "Untuk menambahkan hal yang sama dengan yang sudah disebut, ganti partikel lama dengan も. Ini pemakaian paling sering dan wajib jadi refleks, bukan hasil mikir." },
       { title: "Dua-duanya atau tidak keduanya", form: "A も B も …", explain: "Mengulang も pada dua hal menyatakan keduanya kena. Kalau kalimatnya negatif, artinya jadi 'tidak satu pun'. Pola ini bikin lu bisa menjawab pertanyaan pilihan dengan tegas." },
       { title: "Jumlah yang mengejutkan", form: "jumlah も …", explain: "Menempelkan も pada jumlah memberi rasa 'sebanyak itu!'. Ini cara alami untuk menunjukkan keterkejutan soal harga, durasi, atau banyaknya sesuatu." },
-      { title: "Kata tanya jadi semua atau nol", form: "だれも / なにも / いつも + negatif", explain: "Kata tanya加上 も lalu diikuti bentuk negatif menghasilkan makna 'tidak ada siapa-siapa' atau 'tidak ada apa pun'. Dengan bentuk positif, maknanya jadi 'semua'. Ini pola yang sangat sering muncul di percakapan sehari-hari." }
+      { title: "Kata tanya jadi semua atau nol", form: "だれも / なにも / いつも + negatif", explain: "Kata tanya ditambah も lalu diikuti bentuk negatif menghasilkan makna 'tidak ada siapa-siapa' atau 'tidak ada apa pun'. Dengan bentuk positif, maknanya jadi 'semua'. Ini pola yang sangat sering muncul di percakapan sehari-hari." }
     ],
     compare: [
       { other: "は", note: "は mengangkat topik, も menambahkan topik yang setara dengan yang sebelumnya. Tidak boleh ditulis berurutan." },

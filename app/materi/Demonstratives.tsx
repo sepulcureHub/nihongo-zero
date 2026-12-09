@@ -34,7 +34,7 @@ export default function Demonstratives() {
       <div className="card prose">
         <p>Bahasa Indonesia cuma punya dua kata tunjuk: <b>ini</b> dan <b>itu</b>. Bahasa Jepang punya tiga, plus satu bentuk tanya. Yang membedakan bukan jauhnya dalam meter, tapi <b>siapa yang lebih dekat</b> — lu, lawan bicara, atau tidak keduanya.</p>
         <p>Sistemnya rapi: awalan <b>こ</b> untuk sisi pembicara, <b>そ</b> untuk sisi pendengar, <b>あ</b> untuk yang jauh dari keduanya, dan <b>ど</b> untuk bertanya. Awalan itu lalu dipasangkan dengan akhiran yang menentukan jenisnya: れ untuk benda, の untuk menempel kata benda, こ untuk tempat, ちら untuk arah dan orang.</p>
-        <p>Yang perlu diperhatikan: jaraknya tidak selalu fisik. Kalau lawan bicara baru menyebut sesuatu, lu pakai <b>その</b> dù bendanya tidak ada di ruangan. Kalau lu dan dia sama-sama pernah mengalaminya, lu pakai <b>あの</b>. Bagian itu ada di bawah, terpisah dari peta fisik.</p>
+        <p>Yang perlu diperhatikan: jaraknya tidak selalu fisik. Kalau lawan bicara baru menyebut sesuatu, lu pakai <b>その</b> walau bendanya tidak ada di ruangan. Kalau lu dan dia sama-sama pernah mengalaminya, lu pakai <b>あの</b>. Bagian itu ada di bawah, terpisah dari peta fisik.</p>
         <p className="muted">Halaman ini alat bantu, bukan ujian. Untuk mengukur hafalan, buka <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>Latihan</Link> dengan sumber <b>Kata Tunjuk</b>. Tingkat kesopanan ada di <Link href="/materi?sub=2.18" style={{ color: "var(--blue)", fontWeight: 700 }}>Sopan &amp; Santai →</Link></p>
       </div>
 

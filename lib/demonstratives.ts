@@ -11,7 +11,7 @@ export interface DemoRow { id: string; label: string; jp: string; use: string; n
 export const DEMO_ROWS: DemoRow[] = [
   {
     id: "mono", label: "Benda", jp: "物", use: "Berdiri sendiri sebagai kata benda, menggantikan nama benda.",
-    note: "これ 단독 bisa jadi subjek atau objek. Tidak boleh langsung ditempel ke kata benda.",
+    note: "これ bisa berdiri sendiri jadi subjek atau objek. Tidak boleh langsung ditempel ke kata benda.",
     cells: [
       { jp: "これ", romaji: "kore", arti: "ini" }, { jp: "それ", romaji: "sore", arti: "itu (dekat kamu)" },
       { jp: "あれ", romaji: "are", arti: "itu (jauh)" }, { jp: "どれ", romaji: "dore", arti: "yang mana" }
@@ -88,9 +88,9 @@ export const DEMO_EXAMPLES: DemoExample[] = [
 ];
 export interface DemoPsych { id: string; title: string; rule: string; jp: string; romaji: string; arti: string }
 export const DEMO_PSYCH: DemoPsych[] = [
-  { id: "dp1", title: "その untuk info yang dibawa pendengar", rule: "Kalau lawan bicara baru menyebut sesuatu, pakai その dù bendanya tidak ada di ruangan. Yang ditunjuk adalah informasi di sisi dia.", jp: "その話、おもしろいですね。", romaji: "sono hanashi, omoshiroi desu ne.", arti: "Cerita itu menarik, ya." },
-  { id: "dp2", title: "あの untuk ingatan bersama", rule: "Kalau lu dan lawan bicara sama-sama pernah mengalaminya, pakai あの dù kejadiannya sudah lama dan tempatnya jauh.", jp: "あのレストラン、おいしかったですね。", romaji: "ano resutoran, oishikatta desu ne.", arti: "Restoran itu enak, ya." },
-  { id: "dp3", title: "これ untuk yang akan lu sampaikan", rule: "これ bisa menunjuk hal yang belum diucapkan, yaitu yang sedang lu准备 sampaikan sendiri.", jp: "これ、聞いてください。", romaji: "kore, kiite kudasai.", arti: "Ini, tolong dengarkan." },
+  { id: "dp1", title: "その untuk info yang dibawa pendengar", rule: "Kalau lawan bicara baru menyebut sesuatu, pakai その walau bendanya tidak ada di ruangan. Yang ditunjuk adalah informasi di sisi dia.", jp: "その話、おもしろいですね。", romaji: "sono hanashi, omoshiroi desu ne.", arti: "Cerita itu menarik, ya." },
+  { id: "dp2", title: "あの untuk ingatan bersama", rule: "Kalau lu dan lawan bicara sama-sama pernah mengalaminya, pakai あの walau kejadiannya sudah lama dan tempatnya jauh.", jp: "あのレストラン、おいしかったですね。", romaji: "ano resutoran, oishikatta desu ne.", arti: "Restoran itu enak, ya." },
+  { id: "dp3", title: "これ untuk yang akan lu sampaikan", rule: "これ bisa menunjuk hal yang belum diucapkan, yaitu yang mau lu sampaikan sendiri.", jp: "これ、聞いてください。", romaji: "kore, kiite kudasai.", arti: "Ini, tolong dengarkan." },
   { id: "dp4", title: "それ untuk yang belum lu tahu", rule: "Kalau hanya lawan bicara yang tahu dan lu belum pernah mengalaminya, jangan pakai あの. Pakai それ.", jp: "それは大変でしたね。", romaji: "sore wa taihen deshita ne.", arti: "Itu berat, ya." }
 ];
 export interface DemoDrill { id: string; prompt: string; answer: string; kana: string; arti: string; hint: string }

@@ -78,7 +78,7 @@ export const REG_SCENARIOS: RegScenario[] = [
     id: "s-tunggu", intent: "Meminta menunggu sebentar", jpIntent: "少し待ってもらう",
     forms: [
       { jp: "ちょっと待って。", romaji: "chotto matte.", arti: "Tunggu bentar.", note: "Hanya bentuk て. Paling pendek, hanya untuk orang sangat dekat." },
-      { jp: "ちょっと待ってくれる？", romaji: "chotto matte kureru?", arti: "Bisa tunggu sebentar?", note: "てくれる membuat permintaan terasa asking, bukan menyuruh." },
+      { jp: "ちょっと待ってくれる？", romaji: "chotto matte kureru?", arti: "Bisa tunggu sebentar?", note: "てくれる membuat permintaan terasa seperti meminta, bukan menyuruh." },
       { jp: "少し待ってください。", romaji: "sukoshi matte kudasai.", arti: "Tolong tunggu sebentar.", note: "ちょっと jadi 少し yang lebih tertulis, permintaan jadi てください." },
       { jp: "少々お待ちください。", romaji: "shoushou omachi kudasai.", arti: "Mohon menunggu sebentar.", note: "Pola お + batang ます + ください. Ini bentuk standar layanan pelanggan." },
       { jp: "恐れ入りますが、少々お待ちいただけますでしょうか。", romaji: "osoreirimasu ga, shoushou omachi itadakemasu deshou ka.", arti: "Mohon maaf, apakah Anda berkenan menunggu sebentar?", note: "Pembuka maaf ditambah, ください jadi いただけますでしょうか." }
@@ -214,7 +214,7 @@ export const SITUATIONS: Situation[] = [
   { who: "Kepala divisi atau direktur", jp: "部長", level: "keigo", why: "Jarak jabatan lebih besar, laporan harus pakai kenjōgo.", sample: "ただいま拝見しております。" },
   { who: "Pelanggan atau klien", jp: "お客様", level: "saikou", why: "Lu mewakili perusahaan. Pihak luar selalu di posisi tertinggi.", sample: "かしこまりました。少々お待ちいただけますでしょうか。" },
   { who: "Pewawancara kerja", jp: "面接官", level: "saikou", why: "Seluruh wawancara dinilai dari kesopanan, bukan hanya isi jawaban.", sample: "本日はよろしくお願いいたします。" },
-  { who: "Grup chat kerja", jp: "社内チャット", level: "teinei", why: "Tertulis dan dibaca banyak orang. Hindari singkatan dù hubungan dekat.", sample: "資料を送りました。ご確認をお願いします。" }
+  { who: "Grup chat kerja", jp: "社内チャット", level: "teinei", why: "Tertulis dan dibaca banyak orang. Hindari singkatan walau hubungan dekat.", sample: "資料を送りました。ご確認をお願いします。" }
 ];
 
 export const REQUEST_LADDER = [

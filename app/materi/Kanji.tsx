@@ -24,7 +24,7 @@ export default function Kanji() {
       </div>
 
       <div className="card prose">
-        <p>Kanji bukan huruf baru yang harus dihafal dari nol. Sebagian besar adalah <b>gambar yang menyederhana</b>, dan tiap kanji punya cerita bentuk yang bisa lu pegang. Tiga puluh kanji di sini dipilih karena langsung terpakai, bukan karena urutan buku teks.</p>
+        <p>Kanji bukan huruf baru yang harus dihafal dari nol. Sebagian besar adalah <b>gambar yang disederhanakan</b>, dan tiap kanji punya cerita bentuk yang bisa lu pegang. Tiga puluh kanji di sini dipilih karena langsung terpakai, bukan karena urutan buku teks.</p>
         <p>Tiap kanji punya dua jenis bacaan. <b>On&apos;yomi</b> adalah bacaan serapan dari Tiongkok, biasanya muncul saat kanji digabung dengan kanji lain seperti 一月 atau 時間. <b>Kun&apos;yomi</b> adalah bacaan asli Jepang, biasanya muncul saat kanji berdiri sendiri atau diikuti hiragana seperti ひと atau おおきい. Tidak ada aturan mutlak, tapi kecenderungan ini benar untuk sebagian besar kasus.</p>
         <p className="muted">Menandai kanji sebagai hafal memasukkannya ke jadwal tinjauan yang sama dengan kana. Untuk mengukur bacaan, buka <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>Latihan</Link> dengan sumber <b>Kanji</b>.</p>
       </div>

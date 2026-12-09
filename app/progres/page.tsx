@@ -37,7 +37,7 @@ export default function Progres() {
   const f2 = fase2Pct(s.grammarKnown, s.conversations, s.convKnown, s.subRead, s.extraKnown, s.kanjiKnown);
 
   const download = () => {
-    const blob = new Blob([JSON.stringify({ app: "nihongo-zero", version: 7, exportedAt: new Date().toISOString(), ...snapshot() }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "nihongo-zero", version: 8, exportedAt: new Date().toISOString(), ...snapshot() }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = `nihongo-zero-${new Date().toISOString().slice(0, 10)}.json`; a.click();

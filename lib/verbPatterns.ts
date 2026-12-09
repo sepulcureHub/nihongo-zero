@@ -45,7 +45,7 @@ export const PATTERNS: VerbPattern[] = [
   },
   {
     id: "te-kudasai", form: "te", suffix: "てください", name: "Meminta sopan", meaning: "Meminta orang lain melakukan sesuatu dengan sopan.",
-    build: "bentuk て + ください", when: "Instruksi日常工作 dan permintaan standar ke orang yang belum dekat.",
+    build: "bentuk て + ください", when: "Instruksi kerja sehari-hari dan permintaan standar ke orang yang belum dekat.",
     avoid: "ください masih terasa memerintah. Ke pelanggan ganti dengan いただけますか.",
     polite: "たべてください", casual: "たべて",
     examples: [

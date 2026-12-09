@@ -23,8 +23,8 @@ export default function Juju() {
 
       <div className="card prose">
         <p>Bahasa Indonesia cukup dengan <b>memberi</b> dan <b>menerima</b>. Bahasa Jepang punya tiga kata kerja, dan yang menentukan bukan artinya tapi <b>arah dan sudut pandang</b>. あげる untuk bantuan yang keluar dari saya, くれる untuk bantuan yang masuk ke saya, dan もらう kalau saya bicara sebagai penerima.</p>
-        <p>Aturan yang tidak bisa ditawar cuma satu: <b>kalau penerimanya saya atau kelompok saya, wajib くれる</b>. Dù subjek kalimatnya orang lain. Ini yang paling sering salah, karena terasa seperti subjek yang menentukan — padahal bukan.</p>
-        <p>Sistem ini juga jadi dasar <b>ucapan terima kasih</b> di tempat kerja. 手伝ってくれて、ありがとうございます berarti terima kasih sudah membantu. Tanpa 授受, lu tidak bisa berterima kasih atas tindakan seseorang dengan自然.</p>
+        <p>Aturan yang tidak bisa ditawar cuma satu: <b>kalau penerimanya saya atau kelompok saya, wajib くれる</b>. Walau subjek kalimatnya orang lain. Ini yang paling sering salah, karena terasa seperti subjek yang menentukan — padahal bukan.</p>
+        <p>Sistem ini juga jadi dasar <b>ucapan terima kasih</b> di tempat kerja. 手伝ってくれて、ありがとうございます berarti terima kasih sudah membantu. Tanpa 授受, lu tidak bisa berterima kasih atas tindakan seseorang secara alami.</p>
         <p className="muted">Halaman ini alat bantu, bukan ujian. Untuk mengukur hafalan, buka <Link href="/latihan" style={{ color: "var(--blue)", fontWeight: 700 }}>Latihan</Link> dengan sumber <b>Memberi &amp; Menerima</b>. Tingkat hormatnya ada di <Link href="/materi?sub=2.18" style={{ color: "var(--blue)", fontWeight: 700 }}>Sopan &amp; Santai →</Link></p>
       </div>
 

@@ -264,6 +264,7 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
         totalActions: Object.values(s.activityLog).reduce((a, b) => a + b, 0),
         srsTotal: Object.keys(s.srs).length,
         srsMature: srsMature(s.srs),
+        srsBox5: Object.values(s.srs).filter(c => c.box >= 5).length,
         grammarKnown: Object.keys(s.grammarKnown).length,
         convTotal: s.conversations.length,
         convKnown: Object.keys(s.convKnown).length,

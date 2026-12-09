@@ -14,7 +14,7 @@ export interface BuildStep { n: number; title: string; form: string; body: strin
 
 export const GLOBAL_RULES: GlobalRule[] = [
   {
-    id: "g1", title: "Partikel selalu di belakang, never di depan", form: "kata + partikel",
+    id: "g1", title: "Partikel selalu di belakang, tidak pernah di depan", form: "kata + partikel",
     body: "Bahasa Jepang memakai postposisi, bukan preposisi. Kalau bahasa Indonesia bilang 'ke sekolah', Jepang bilang 'sekolah + ke'. Partikel tidak pernah mendahului kata yang dijelaskannya, dan tidak boleh dipisahkan oleh spasi atau kata lain. Ini aturan paling dasar dan tidak punya pengecualian."
   },
   {
@@ -228,7 +228,7 @@ export const PARTICLE_RULES: ParticleRule[] = [
       "Menyambung kata sifat atau kata kerja secara langsung. と hanya mengikat kata benda dan kutipan."
     ],
     attach: "Menempel di belakang kata terakhir dalam ikatan, atau tepat setelah penutup kutipan. Boleh ditempeli は menjadi とは yang sering dipakai untuk memberi definisi, dan bergabung dengan も menjadi とも.",
-    order: "Blok 'bersama' biasanya sebelum objek を. Daftar と berdiri sebagai satu frasa utuh, lalu frasa itu整体上 ditempeli partikel perannya sendiri supaya bisa masuk kalimat."
+    order: "Blok 'bersama' biasanya sebelum objek を. Daftar と berdiri sebagai satu frasa utuh, lalu frasa itu secara utuh ditempeli partikel perannya sendiri supaya bisa masuk kalimat."
   },
   {
     pid: "p-no", slot: "Slot penyambung · di dalam blok",

@@ -2,12 +2,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HIRA, KATA, ALL_KANA, shuffle, type Kana } from "@/lib/kana";
 import { PARTICLES, PARTICLE_MAP } from "@/lib/grammar";
+import { EXTRA_MAP } from "@/lib/grammarExtra";
+import { KANJI_MAP } from "@/lib/kanji";
 import type { ConvReply } from "@/lib/conversation";
 import { useStore, useUI, type LearnKind } from "@/lib/store";
 import { srsDue, srsNext, SRS_BOX_META } from "@/lib/srs";
 import { speak, speakSeq, blip } from "@/lib/audio";
 import { Reveal } from "@/components/ui";
-
 type DeckId = "review" | "h" | "k" | "mix" | "vocab" | "conv" | "grammar";
 interface FCard {
   id: string; front: string; romaji: string; detail: string; kind: LearnKind;
@@ -29,7 +30,6 @@ const DECKS: { id: DeckId; label: string; jp: string; desc: string }[] = [
 ];
 const isDeck = (v: string): v is DeckId => DECKS.some(d => d.id === v);
 const fmtDay = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
-
 export default function Flashcards({ initialDeck }: { initialDeck?: string | null }) {
   const vocab = useStore(s => s.vocab);
   const conversations = useStore(s => s.conversations);
@@ -47,7 +47,6 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
   const [again, setAgain] = useState(0);
   const [trimmed, setTrimmed] = useState(0);
   const autoRef = useRef(false);
-
   const dueIds = useMemo(() => srsDue(srs), [srs]);
   const allReview = useMemo<FCard[]>(() => {
     const out: FCard[] = [];
@@ -57,6 +56,10 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
       if (k) { out.push({ ...kanaCard(k), box }); continue; }
       const p = PARTICLE_MAP[id];
       if (p) { out.push({ id: p.id, front: p.jp, romaji: p.romaji, detail: p.rule, kind: "grammar", box }); continue; }
+      const xp = EXTRA_MAP[id];
+      if (xp) { out.push({ id: xp.id, front: xp.jp, romaji: xp.romaji, detail: xp.rule, kind: "extra", box }); continue; }
+      const kj = KANJI_MAP[id];
+      if (kj) { out.push({ id: kj.id, front: kj.char, romaji: `${kj.kun} · ${kj.on}`, detail: `${kj.arti} — ${kj.mnemonic}`, kind: "kanji", box }); continue; }
       const v = vocab.find(x => x.id === id);
       if (v) { out.push({ id: v.id, front: v.jp, romaji: v.romaji, detail: v.arti, kind: "vocab", box }); continue; }
       const cv = conversations.find(x => x.id === id);
@@ -69,7 +72,6 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
   const countOf = (id: DeckId) =>
     id === "review" ? reviewCards.length : id === "vocab" ? vocab.length : id === "conv" ? conversations.length
       : id === "grammar" ? PARTICLES.length : id === "mix" ? 92 : 46;
-
   const start = (sc: DeckId) => {
     const cards = sc === "review" ? reviewCards
       : sc === "vocab" ? shuffle(vocab.map(v => ({ id: v.id, front: v.jp, romaji: v.romaji, detail: v.arti, kind: "vocab" as LearnKind })))
@@ -94,14 +96,12 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
     setFlip(false); setQueue(next);
     if (!next.length) { addFlash(done + 1); setPhase("done"); }
   };
-
   useEffect(() => {
     if (autoRef.current || initialDeck !== "review" || phase !== "setup" || !reviewCards.length) return;
     autoRef.current = true;
     setScope("review"); setQueue(reviewCards); setTrimmed(allReview.length - reviewCards.length);
     setFlip(false); setDone(0); setAgain(0); setPhase("run");
   }, [initialDeck, reviewCards, allReview.length, phase]);
-
   useEffect(() => {
     if (phase !== "run") return;
     const onKey = (e: KeyboardEvent) => {
@@ -114,7 +114,6 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-
   const cur = queue[0];
   const total = done + queue.length;
   const meta = cur?.box ? SRS_BOX_META[cur.box - 1] : null;
@@ -125,7 +124,6 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
         <div><h2>Flashcard — 暗記カード</h2>
           <p>Tebak dalam hati, buka kartunya, lalu nilai dengan jujur. Yang dijawab belum akan diulang sampai hafal. Kartu hafal naik tingkat dan dijadwalkan ulang otomatis. Keyboard: <kbd>Spasi</kbd> buka, <kbd>←</kbd> belum, <kbd>→</kbd> hafal.</p></div>
       </div>
-
       {phase === "setup" && (
         <>
           <div className="toolbar">
@@ -149,7 +147,7 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
           </div>
           {reviewCards.length === 0 && (
             <div className="empty" style={{ marginTop: 16 }}>
-              Belum ada tinjauan yang jatuh tempo. {nextDue > 0 ? <>Jadwal berikutnya <b>{fmtDay.format(nextDue)}</b>.</> : <>Tandai kana, kata, partikel, atau kalimat sebagai hafal supaya masuk jadwal.</>}
+              Belum ada tinjauan yang jatuh tempo. {nextDue > 0 ? <>Jadwal berikutnya <b>{fmtDay.format(nextDue)}</b>.</> : <>Tandai kana, kata, partikel, kanji, atau kalimat sebagai hafal supaya masuk jadwal.</>}
             </div>
           )}
           {allReview.length > reviewCards.length && (
@@ -159,7 +157,6 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
           )}
         </>
       )}
-
       {phase === "run" && cur && (
         <div className="card">
           <div className="hud">
@@ -205,7 +202,6 @@ export default function Flashcards({ initialDeck }: { initialDeck?: string | nul
           </div>
         </div>
       )}
-
       {phase === "done" && (
         <div className="card" style={{ textAlign: "center", padding: 36 }}>
           <p style={{ fontSize: 44 }}>{scope === "review" ? "🗓️" : "🎉"}</p>

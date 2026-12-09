@@ -9,7 +9,7 @@ const PHASES: { no: string; title: string; jp: string; body: ReactNode; items?: 
   { no: "FASE 01", title: "Kana: Hiragana dan Katakana", jp: "仮名",
     body: <>92 kana dasar, dakuten, yōon, dan aturan baca. Selesai kalau latihan campur sudah stabil di <b>90%+</b>.</> },
   { no: "FASE 02", title: "Tata bahasa dasar dan kosakata", jp: "文法",
-    body: <>Fase 2 <b>terbuka penuh</b>. Target fase ini bukan cuma hafal pola, tapi bisa menyusun kalimat sendiri dan berinteraksi. Sekarang bentuk bisa, empat kondisional, dan sistem memberi-menerima sudah lengkap dengan alat bandingnya.</>,
+    body: <>Fase 2 <b>terbuka penuh</b>. Target fase ini bukan cuma hafal pola, tapi bisa menyusun kalimat sendiri dan berinteraksi. Sekarang bentuk bisa, empat kondisional, sistem memberi-menerima, perbandingan, penyambung kalimat, dan nominalisasi の・こと sudah lengkap dengan alat bandingnya.</>,
     items: [
       "Sembilan partikel inti: は・が・を・に・で・へ・と・も・の",
       "Tujuh partikel pelengkap: や・から・まで・より・か・ね・よ",
@@ -27,7 +27,9 @@ const PHASES: { no: string; title: string; jp: string; body: ReactNode; items?: 
       <>Lima tingkat kesopanan: <b>タメ口・普通体・丁寧体・敬語・最敬礼</b> dan tabel 敬語</>,
       <>Dua puluh empat partikel akhir dengan <b>72 kalimat percakapan</b></>,
       "Kalimat percakapan dan dialog A→B yang bisa diputar serta ditambah sendiri",
-      "Perbandingan lengkap, penyambung kalimat, dan kata benda kerja の・こと — menyusul"
+      "Perbandingan lengkap: より・のほうが・いちばん・ほど・くらい・どのくらい",
+      "Penyambung kalimat: ので・けど・でも・し・ても・それに・そして・だから",
+      "Kata benda kerja の・こと: のがすき, ことができる, ことにする, ことになっている"
     ] },
   { no: "FASE 03", title: "Target tes: JFT-Basic atau JLPT N5–N4", jp: "試験対策",
     body: <><b>JFT-Basic (A2)</b> dipakai untuk jalur Tokutei Ginō. <b>JLPT N5–N4</b> dipakai banyak program kerja dan sekolah.</>,

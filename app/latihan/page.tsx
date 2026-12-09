@@ -15,6 +15,9 @@ import { DEMO_DRILLS } from "@/lib/demonstratives";
 import { POT_DRILLS } from "@/lib/potential";
 import { COND_DRILLS } from "@/lib/conditional";
 import { J_DRILLS } from "@/lib/juju";
+import { COMP_DRILLS } from "@/lib/comparison";
+import { CONN_DRILLS } from "@/lib/connectors";
+import { NOM_DRILLS } from "@/lib/nominalization";
 import { CONV_CATS, convBlank, type Conversation, type ConvCat } from "@/lib/conversation";
 import { useStore, useUI } from "@/lib/store";
 import { bestPct, bestStreak } from "@/lib/stats";
@@ -22,12 +25,12 @@ import { speak, blip } from "@/lib/audio";
 import { CATS, type Vocab, type VocabCat } from "@/lib/vocab";
 import { Reveal, Ring } from "@/components/ui";
 
-type Source = "kana" | "vocab" | "grammar" | "conv" | "extra" | "num" | "conj" | "kanji" | "reg" | "end" | "pola" | "adj" | "demo" | "pot" | "cond" | "juju";
+type Source = "kana" | "vocab" | "grammar" | "conv" | "extra" | "num" | "conj" | "kanji" | "reg" | "end" | "pola" | "adj" | "demo" | "pot" | "cond" | "juju" | "comp" | "conn" | "nom";
 type Mode = "h" | "k" | "mix";
 type Scope = "base" | "all";
 type Dir = "read" | "write" | "listen";
 type Render = "kana" | "jp" | "sent" | "text";
-type Fixed = "num" | "conj" | "kanji" | "reg" | "end" | "adj" | "demo" | "pot" | "cond" | "juju";
+type Fixed = "num" | "conj" | "kanji" | "reg" | "end" | "adj" | "demo" | "pot" | "cond" | "juju" | "comp" | "conn" | "nom";
 const COUNTS = [10, 15, 20];
 const SOURCES: { id: Source; jp: string; label: string; desc: string; color: string; href?: string }[] = [
   { id: "kana", jp: "仮", label: "Kana", desc: "208 hiragana & katakana", color: "var(--red)" },
@@ -35,6 +38,9 @@ const SOURCES: { id: Source; jp: string; label: string; desc: string; color: str
   { id: "grammar", jp: "文", label: "Partikel Inti", desc: "45 kalimat, 9 partikel", color: "var(--teal)", href: "/materi?sub=2.12" },
   { id: "extra", jp: "補", label: "Partikel Pelengkap", desc: "や から まで より か ね よ", color: "var(--blue)", href: "/materi?sub=2.13" },
   { id: "pola", jp: "型", label: "Pola Bentuk", desc: "て・た・ない jadi kalimat", color: "var(--green)", href: "/materi?sub=2.20" },
+  { id: "comp", jp: "比", label: "Perbandingan", desc: "より・のほうが・いちばん・ほど・くらい", color: "var(--teal)", href: "/materi?sub=2.28" },
+  { id: "conn", jp: "続", label: "Penyambung", desc: "ので・けど・し・ても・だから", color: "var(--blue)", href: "/materi?sub=2.29" },
+  { id: "nom", jp: "名", label: "Nominalisasi", desc: "のがすき・ことができる・ことにする", color: "var(--gold)", href: "/materi?sub=2.30" },
   { id: "adj", jp: "形", label: "Kata Sifat", desc: "い & な, jebakan, pola turunan", color: "var(--warn)", href: "/materi?sub=2.23" },
   { id: "demo", jp: "指", label: "Kata Tunjuk", desc: "こそあど enam baris", color: "var(--info)", href: "/materi?sub=2.24" },
   { id: "pot", jp: "能", label: "Potensial", desc: "Bisa melakukan & perintah", color: "var(--ok)", href: "/materi?sub=2.25" },
@@ -133,7 +139,7 @@ function patternPool(o: PoolOpts): QItem[] {
 function fixedPool(kind: Fixed): QItem[] {
   const src = kind === "num" ? NUM_DRILLS : kind === "conj" ? CONJ_DRILLS : kind === "kanji" ? KANJI_DRILLS
     : kind === "reg" ? REG_DRILLS : kind === "end" ? END_DRILLS : kind === "adj" ? ADJ_DRILLS
-    : kind === "demo" ? DEMO_DRILLS : kind === "pot" ? POT_DRILLS : kind === "cond" ? COND_DRILLS : J_DRILLS;
+    : kind === "demo" ? DEMO_DRILLS : kind === "pot" ? POT_DRILLS : kind === "cond" ? COND_DRILLS : kind === "comp" ?COMP_DRILLS : kind === "conn" ? CONN_DRILLS : kind === "nom" ? NOM_DRILLS : J_DRILLS;
   return src.map(d => ({
     id: d.id, kind, jp: d.kana, prompt: d.prompt, answer: d.answer, arti: d.arti, hint: d.hint,
     render: "jp" as Render, promptClass: kind === "kanji" || kind === "num" ? "qj qj-word" : "qj qj-arti"
@@ -338,6 +344,9 @@ export default function Latihan() {
     : q.item.kind === "pot" ? "Bentuk bisa atau perintah yang tepat?"
     : q.item.kind === "cond" ? "Kondisional mana yang tepat?"
     : q.item.kind === "juju" ? "Kata kerja 授受 mana yang tepat?"
+    : q.item.kind === "comp" ? "Pola perbandingan mana yang tepat?"
+    : q.item.kind === "conn" ? "Penyambung mana yang tepat?"
+    : q.item.kind === "nom" ? "Pembungkus mana yang tepat?"
     : q.item.kind === "kanji" ? "Bacaan kata ini?"
     : dir === "write" ? "Pilih yang cocok" : "Apa bacanya atau artinya?";
   const hasHints = source !== "kana" && source !== "vocab" && !(source === "conv" && !convFill);
@@ -347,7 +356,7 @@ export default function Latihan() {
       <Reveal className="page-head">
         <p className="eyebrow"><span className="kanji-badge">練</span> Latihan · 練習</p>
         <h1>Latihan — ukur yang lu tahu, bukan yang lu rasa</h1>
-        <p className="lead">Enam belas sumber soal: kana, kosakata, partikel inti dan pelengkap, pola bentuk, kata sifat, kata tunjuk, potensial, kondisional, 授受, percakapan, angka dan waktu, konjugasi, kanji, sopan dan santai, serta partikel akhir. Nilai awalnya mengikuti Pengaturan, dan tetap bisa lu ubah di sini. Keyboard: <kbd>1</kbd>–<kbd>9</kbd> menjawab, <kbd>H</kbd> petunjuk, <kbd>R</kbd> ulang audio.</p>
+        <p className="lead">Sembilan belas sumber soal: kana, kosakata, partikel inti dan pelengkap, pola bentuk, perbandingan, penyambung kalimat, nominalisasi の・こと, kata sifat, kata tunjuk, potensial, kondisional, 授受, percakapan, angka dan waktu, konjugasi, kanji, sopan dan santai, serta partikel akhir. Nilai awalnya mengikuti Pengaturan, dan tetap bisa lu ubah di sini. Keyboard: <kbd>1</kbd>–<kbd>9</kbd> menjawab, <kbd>H</kbd> petunjuk, <kbd>R</kbd> ulang audio.</p>
         <div className="head-row">
           <span className="chip gold static">Rekor <b>{record}%</b></span>
           <span className="chip static">Dimainkan <b>{runs.length}×</b></span>
