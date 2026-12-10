@@ -95,3 +95,18 @@ export async function saveDisplayName(name: string): Promise<boolean> {
   } catch { lastError = friendlyError("Gagal menghubungi server."); return false; }
   finally { busy = false; }
 }
+export interface CloudPeek { ok: boolean; count: number; at: number; sample: string[]; error: string }
+export async function peekCloud(): Promise<CloudPeek> {
+  const sb = getSupabase();
+  if (!sb || !activeUid) return { ok: false, count: 0, at: 0, sample: [], error: "Masuk dulu untuk mengecek isi server." };
+  try {
+    const { data, error } = await sb.from("user_progress").select("data, updated_at").eq("user_id", activeUid).maybeSingle();
+    if (error) return { ok: false, count: 0, at: 0, sample: [], error: friendlyError(error.message ?? "Gagal membaca server.") };
+    if (!data) return { ok: true, count: 0, at: 0, sample: [], error: "" };
+    const row = data as { data?: { vocab?: unknown }; updated_at?: string };
+    const raw = row.data?.vocab;
+    const list: { jp?: unknown }[] = Array.isArray(raw) ? raw : [];
+    const t = row.updated_at ? Date.parse(row.updated_at) : 0;
+    return { ok: true, count: list.length, at: Number.isFinite(t) ? t : 0, sample: list.slice(0, 8).map(v => (typeof v.jp === "string" ? v.jp : "—")), error: "" };
+  } catch { return { ok: false, count: 0, at: 0, sample: [], error: friendlyError("Gagal menghubungi server.") }; }
+}

@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useStore, useUI } from "@/lib/store";
 import { CATS, uid, type Vocab, type VocabCat } from "@/lib/vocab";
 import { speak } from "@/lib/audio";
 import { Reveal, useLockBody } from "@/components/ui";
 import AutoKanaInput from "@/components/AutoKana";
-import { flushSave, syncInfo } from "@/lib/cloudSync";
+import { flushSave, syncInfo, peekCloud, loadFromCloud, type CloudPeek } from "@/lib/cloudSync";
 import { analyzeRomaji, composeKana } from "@/lib/autoKana";
 type Sort = "manual" | "az" | "cat";
+const fmtAt = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 export default function VocabSection({ q: qParam }: { q: string }) {
   const vocab = useStore(s => s.vocab);
   const known = useStore(s => s.vocabKnown);
@@ -20,6 +22,8 @@ export default function VocabSection({ q: qParam }: { q: string }) {
   const [q, setQ] = useState(qParam);
   const [sort, setSort] = useState<Sort>("manual");
   const [modal, setModal] = useState<{ v?: Vocab } | null>(null);
+  const [proof, setProof] = useState<CloudPeek | null>(null);
+  const [checking, setChecking] = useState(false);
   const dragId = useRef<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   useEffect(() => { setQ(qParam); }, [qParam]);
@@ -38,6 +42,10 @@ export default function VocabSection({ q: qParam }: { q: string }) {
   };
   const knownCount = vocab.filter(v => known[v.id]).length;
   const info = syncInfo();
+  const uidActive = info.uid;
+  const check = async () => { setChecking(true); setProof(await peekCloud()); setChecking(false); };
+  const sendNow = async () => { setChecking(true); await flushSave(); setProof(await peekCloud()); setChecking(false); };
+  const reload = async () => { if (!uidActive) return; setChecking(true); await loadFromCloud(uidActive); setProof(await peekCloud()); setChecking(false); toast("Kamus dimuat ulang dari server ✓"); };
   return (
     <Reveal>
       <div className="toolbar">
@@ -48,11 +56,40 @@ export default function VocabSection({ q: qParam }: { q: string }) {
         </select>
         <span className="chip gold static">{list.length} kata</span>
         <span className="chip green static">★ {knownCount}/{vocab.length}</span>
-        <span className={info.uid ? "chip green static" : "chip static"}>{info.uid ? "☁ Tersimpan ke akun" : "Sesi ini saja — masuk untuk permanen"}</span>
+        <span className={uidActive ? "chip green static" : "chip static"}>{uidActive ? "☁ Akun Supabase" : "Sesi ini saja — masuk untuk permanen"}</span>
       </div>
       <div className="toolbar" style={{ gap: 6 }}>
         <button className={cat === "all" ? "chip on" : "chip"} onClick={() => setCat("all")}>Semua</button>
         {CATS.map(c => <button key={c.id} className={cat === c.id ? "chip on" : "chip"} onClick={() => setCat(c.id)}>{c.jp} {c.label}</button>)}
+      </div>
+      <div className="mini-card">
+        <p className="mini-label">Bukti tersimpan di Supabase</p>
+        {uidActive ? (
+          <>
+            <div className="toolbar" style={{ marginBottom: 0, gap: 8 }}>
+              <span className="chip static">Akun <b>{uidActive.slice(0, 8)}…</b></span>
+              <span className="chip static">Di layar <b>{vocab.length}</b> kata</span>
+              {info.at > 0 && <span className="chip green static">Sinkron terakhir {fmtAt.format(info.at)}</span>}
+              {info.pending && <span className="chip gold static">Menunggu kirim…</span>}
+              {info.busy && <span className="chip gold static">Mengirim…</span>}
+              <button className="btn btn-sm" onClick={() => void check()} disabled={checking}>{checking ? "Mengecek…" : "Cek isi server"}</button>
+              <button className="btn btn-sm" onClick={() => void sendNow()} disabled={checking}>Kirim sekarang</button>
+              <button className="btn btn-sm" onClick={() => void reload()} disabled={checking} title="Ganti isi Kamus di layar dengan data dari server">Muat ulang dari server</button>
+            </div>
+            {proof && (proof.ok ? (
+              <div className="set-sync" style={{ marginTop: 12 }}>
+                <span className="chip green static">Di server <b>{proof.count}</b> kata</span>
+                <span className="chip static">updated_at <b>{proof.at ? fmtAt.format(proof.at) : "belum ada baris"}</b></span>
+                <span className={proof.count === vocab.length ? "chip green static" : "chip gold static"}>{proof.count === vocab.length ? "✓ Cocok dengan yang di layar" : `⚠ Beda — layar ${vocab.length}, server ${proof.count}. Klik Kirim sekarang.`}</span>
+                {proof.sample.length > 0 && <span className="jp muted" style={{ fontSize: 12.5 }}>{proof.sample.join(" · ")}</span>}
+              </div>
+            ) : <p className="trap" style={{ marginTop: 12 }}><b>⚠ Gagal membaca server:</b> {proof.error}</p>)}
+            {info.error && <p className="trap" style={{ marginTop: 12 }}><b>⚠ Sinkron terakhir gagal:</b> {info.error}</p>}
+            <p className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>Kosakata tidak disimpan di localStorage. Jadi kalau kata masih ada setelah reload atau logout–login, itu pasti dibaca dari tabel <b>user_progress</b> di Supabase, bukan dari perangkat ini.</p>
+          </>
+        ) : (
+          <p className="muted" style={{ fontSize: 12.5 }}>Lu belum masuk akun terdaftar, jadi kata cuma hidup di sesi ini dan hilang saat reload. Masuk supaya kosakata tersimpan permanen di Supabase dan kebawa ke perangkat lain.</p>
+        )}
       </div>
       {list.length === 0 && <div className="empty">{vocab.length === 0 ? <>Kamus lu masih kosong. Klik <b>+ Tambah kata</b> untuk mulai — ketik romaji-nya, huruf Jepang keisi sendiri.</> : <>Belum ada kata yang cocok. Coba filter lain, atau tambahkan kata baru.</>}</div>}
       <div className="vgrid">
@@ -115,7 +152,8 @@ function VocabModal({ v, onClose, onDelete }: { v?: Vocab; onClose: () => void; 
     if (ok) { toast(`✓ "${jpFinal}" tersimpan ke akun lu.`); onClose(); return; }
     setErr(info.error || "Gagal menyimpan ke server. Periksa koneksi, lalu coba lagi.");
   };
-  return (
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className="scrim" onClick={() => { if (!busy) onClose(); }}>
       <div className="modal card" role="dialog" aria-modal="true" aria-label="Editor kosakata" onClick={e => e.stopPropagation()} style={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: 0 }}>
         <div style={{ overflowY: "auto", padding: 24, flex: 1 }}>
@@ -156,6 +194,7 @@ function VocabModal({ v, onClose, onDelete }: { v?: Vocab; onClose: () => void; 
           {v && <button className="btn btn-danger" style={{ marginLeft: "auto" }} disabled={busy} onClick={() => { onDelete(v); onClose(); }}>🗑 Hapus kata ini</button>}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

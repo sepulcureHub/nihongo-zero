@@ -53,7 +53,7 @@ export default function IntroClient() {
           <Link href="/minna" className="chip">← Kembali ke Minna</Link>
         </div>
       </Reveal>
-      <nav className="rule-nav" aria-label="Navigasi bagian">
+      <nav className="rule-nav" aria-label="Navigasi bagian" style={{ position: "static" }}>
         {NAV.map(n => <a key={n.id} href={`#mi-${n.id}`} className="rule-anchor">{n.label}</a>)}
       </nav>
       <section id="mi-ciri" className="rule-sec">

@@ -6,6 +6,7 @@ import { PARTICLES, PARTICLE_MAP } from "@/lib/grammar";
 import { speak, speakSeq } from "@/lib/audio";
 import { Reveal, useLockBody } from "@/components/ui";
 import AutoKanaInput from "@/components/AutoKana";
+import { createPortal } from "react-dom";
 
 type Sort = "manual" | "az" | "cat";
 export default function Conversations({ q: qParam, pid: pidParam }: { q: string; pid: string }) {
@@ -164,7 +165,8 @@ function ConvModal({ v, defaultPid, onClose, onDelete }: { v?: Conversation; def
     toast(v ? "Kalimat diperbarui ✓" : "Kalimat tersimpan ✓");
     onClose();
   };
-  return (
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className="scrim" onClick={onClose}>
       <div className="modal card" role="dialog" aria-modal="true" aria-label="Editor kalimat percakapan" onClick={e => e.stopPropagation()}>
         <div className="modal-head">
@@ -232,6 +234,7 @@ function ConvModal({ v, defaultPid, onClose, onDelete }: { v?: Conversation; def
           {v && <button className="btn btn-danger" style={{ marginLeft: "auto" }} onClick={() => { onDelete(v); onClose(); }}>🗑 Hapus kalimat ini</button>}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
