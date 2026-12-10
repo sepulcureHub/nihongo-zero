@@ -6,15 +6,18 @@ export default function MinnaClient() {
   const totalArchivePages = MINNA_BOOKS.reduce((n, b) => n + b.pages, 0);
   return (
     <>
-      <Reveal className="page-head">
-        <p className="eyebrow"><span className="kanji-badge">皆</span> Minna no Nihongo · みんなの日本語</p>
-        <h1>Minna no Nihongo — buku teks legendaris, kini menetap di app lu</h1>
-        <p className="lead">{totalLessons} pelajaran terstruktur dari dua buku terbitan 3A Corporation, versi Terjemahan &amp; Keterangan Tata Bahasa berbahasa Indonesia. Halaman ini pusatnya: baca pelajarannya, lalu impor kosakata, dialog, dan pola kalimatnya ke sistem NIHONGO ZERO yang sudah lu punya.</p>
-        <div className="head-row">
-          <span className="chip gold static">2 buku · {totalLessons} pelajaran</span>
-          <span className="chip static">{totalArchivePages} halaman arsip</span>
-          <span className="chip green static">Bahasa Indonesia</span>
-          <span className="chip blue static">Terjemahan &amp; Tata Bahasa</span>
+      <Reveal className="page-head mn-head">
+        <span className="mn-hero-kanji" aria-hidden>皆</span>
+        <div className="mn-head-t">
+          <p className="eyebrow"><span className="kanji-badge">皆</span> Minna no Nihongo · みんなの日本語</p>
+          <h1>Minna no Nihongo — buku teks legendaris, kini menetap di app lu</h1>
+          <p className="lead">{totalLessons} pelajaran terstruktur dari dua buku terbitan 3A Corporation, versi Terjemahan &amp; Keterangan Tata Bahasa berbahasa Indonesia. Halaman ini pusatnya: baca pelajarannya, lalu impor kosakata, dialog, dan pola kalimatnya ke sistem NIHONGO ZERO yang sudah lu punya.</p>
+          <div className="head-row">
+            <span className="chip gold static">2 buku · {totalLessons} pelajaran</span>
+            <span className="chip static">{totalArchivePages} halaman arsip</span>
+            <span className="chip green static">Bahasa Indonesia</span>
+            <span className="chip blue static">Terjemahan &amp; Tata Bahasa</span>
+          </div>
         </div>
       </Reveal>
       <Reveal delay={60}>
@@ -75,13 +78,13 @@ export default function MinnaClient() {
       <div className="grid" style={{ gap: 12 }}>
         {MINNA_BATCHES.map((b, i) => (
           <Reveal key={b.id} delay={i * 50}>
-            <div className="card" style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px 20px" }}>
-              <span className="kanji-badge">{b.id.slice(1)}</span>
+            <div className="card mn-batch-row">
+              <span className="mn-batch-id">{b.id.slice(1)}</span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <b style={{ fontSize: 14 }}>{b.id} · {b.label}</b>
                 <p className="muted" style={{ fontSize: 12, marginTop: 2 }}>{b.desc}</p>
               </div>
-              <span className={`chip static ${b.status === "aktif" ? "green" : ""}`}>{b.status === "aktif" ? "● sedang dibangun" : "menyusul"}</span>
+              <span className={`chip static mn-batch-status ${b.status === "aktif" ? "green" : ""}`}>{b.status === "aktif" ? "● sedang dibangun" : "menyusul"}</span>
             </div>
           </Reveal>
         ))}
