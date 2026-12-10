@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { SEED_VOCAB, type Vocab } from "./vocab";
+import { type Vocab } from "./vocab";
 import { SEED_CONVERSATIONS, type Conversation } from "./conversation";
 import { HIRA, KATA, type Group } from "./kana";
 import { knownIn, baseKnown, allKanaKnown, bestPct, readCount, BAB2_IDS } from "./stats";
@@ -49,7 +49,7 @@ interface Actions {
 }
 const freshPrefs = (): Prefs => ({ ...DEFAULT_PREFS, srsIntervals: [...DEFAULT_PREFS.srsIntervals] });
 const initial: Data = {
-  memorized: {}, vocab: SEED_VOCAB, vocabKnown: {}, runs: [], flashSessions: 0,
+  memorized: {}, vocab: [], vocabKnown: {}, runs: [], flashSessions: 0,
   name: "Pembelajar", audio: true, activityLog: {}, dailyTarget: 10, unlockedBadges: [], srs: {}, grammarKnown: {},
   conversations: SEED_CONVERSATIONS, convKnown: {}, subRead: {}, extraKnown: {}, kanjiKnown: {}, prefs: freshPrefs()
 };
@@ -279,13 +279,13 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
       else useUI.getState().toast(`🏅 ${newly.length} pencapaian baru terbuka. Cek Progres.`);
     },
     resetAll: () => set({
-      memorized: {}, vocab: [...SEED_VOCAB], vocabKnown: {}, runs: [], flashSessions: 0,
+      memorized: {}, vocab: [], vocabKnown: {}, runs: [], flashSessions: 0,
       activityLog: {}, dailyTarget: 10, unlockedBadges: [], srs: {}, grammarKnown: {},
       conversations: [...SEED_CONVERSATIONS], convKnown: {}, subRead: {}, extraKnown: {}, kanjiKnown: {}
     }),
     restoreAll: d => {
       set({
-        memorized: d.memorized ?? {}, vocab: Array.isArray(d.vocab) ? d.vocab : [...SEED_VOCAB],
+        memorized: d.memorized ?? {}, vocab: Array.isArray(d.vocab) ? d.vocab : [],
         vocabKnown: d.vocabKnown ?? {}, runs: Array.isArray(d.runs) ? d.runs : [],
         flashSessions: d.flashSessions ?? 0, name: d.name ?? "Pembelajar", audio: d.audio ?? true,
         activityLog: d.activityLog ?? {}, dailyTarget: d.dailyTarget ?? 10,
@@ -304,7 +304,7 @@ export const useStore = create<Data & Actions>()(persist((set, get) => {
   skipHydration: true,
   onRehydrateStorage: () => state => { state?.migrateSrs(); state?.migrateConv(); },
   partialize: s => ({
-    memorized: s.memorized, vocab: s.vocab, vocabKnown: s.vocabKnown, runs: s.runs,
+    memorized: s.memorized, vocabKnown: s.vocabKnown, runs: s.runs,
     flashSessions: s.flashSessions, name: s.name, audio: s.audio,
     activityLog: s.activityLog, dailyTarget: s.dailyTarget, unlockedBadges: s.unlockedBadges,
     srs: s.srs, grammarKnown: s.grammarKnown, conversations: s.conversations, convKnown: s.convKnown,

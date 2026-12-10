@@ -54,7 +54,9 @@ const BASE_PAGES = [
   { label: "Latihan", jp: "練 · 小テスト", href: "/latihan" },
   { label: "Progres", jp: "録 · ダッシュボード", href: "/progres" },
   { label: "Ke Jepang", jp: "道 · 日本への道", href: "/ke-jepang" },
-  { label: "Minna no Nihongo", jp: "皆 · みんなの日本語", href: "/minna" }
+  { label: "Minna no Nihongo", jp: "皆 · みんなの日本語", href: "/minna" },
+  { label: "Minna · Pengenalan", jp: "皆 · 導入", href: "/minna/intro" },
+  { label: "Minna · Bab 1", jp: "皆 · 第1課", href: "/minna/bab-1" }
 ];
 const PAGES = [
   ...BASE_PAGES,

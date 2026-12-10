@@ -1,5 +1,6 @@
 "use client";
 import { MINNA_ARCHIVE_BASE, MINNA_BOOKS, MINNA_LESSONS, MINNA_SECTIONS, MINNA_BATCHES } from "@/lib/minna";
+import Link from "next/link";
 import { Reveal } from "@/components/ui";
 export default function MinnaClient() {
   const totalLessons = MINNA_LESSONS.length;
@@ -25,6 +26,7 @@ export default function MinnaClient() {
           <p>Minna no Nihongo adalah buku teks bahasa Jepang yang paling banyak dipakai di kelas dan lembaga pelatihan di seluruh dunia, termasuk Indonesia. Yang lu lihat di sini adalah volume pendampingnya: <b>Terjemahan dan Keterangan Tata Bahasa</b>. Isinya bukan dialog penuh dalam bahasa Jepang, melainkan <b>kosa kata dengan terjemahan, penjelasan pola kalimat yang runtut, dan catatan pemakaian</b> — persis bahan yang lu butuh untuk paham, bukan sekadar meniru.</p>
           <p>Materinya diambil dari arsip terbuka <b>renren-archive</b> (skema JSON per halaman), jadi tiap pelajaran dibaca langsung dari sumbernya saat lu membukanya. Kosakata, dialog, dan pola yang lu temukan di sini nantinya bisa diimpor ke Kamus, Kalimat Percakapan, dan Latihan — masuk ke jadwal tinjauan yang sama dengan materi Fase 1 dan 2 lu.</p>
           <div className="cta-row">
+            <Link href="/minna/intro" className="btn btn-primary">📖 Mulai Pengenalan</Link>
             <a href={MINNA_ARCHIVE_BASE} target="_blank" rel="noopener noreferrer" className="btn">🌐 Buka arsip sumber</a>
             <a href="https://github.com/nemuirenren/renren-archive" target="_blank" rel="noopener noreferrer" className="btn btn-ghost">GitHub renren-archive</a>
           </div>
@@ -47,7 +49,12 @@ export default function MinnaClient() {
                 <span className="chip static">{b.lessons} pelajaran</span>
                 <span className="chip static">4 seksi / pelajaran</span>
               </div>
-              <p className="slot-tail" style={{ marginTop: 12 }}>Reader per pelajaran tiba di update berikutnya. Halaman ini fondasinya dulu.</p>
+                {b.num === 1
+                ? <div className="cta-row" style={{ marginTop: 12 }}>
+                    <Link href="/minna/intro" className="btn btn-primary btn-sm">📖 Mulai Pengenalan →</Link>
+                    <Link href="/minna/bab-1" className="btn btn-sm">📘 Bab 1</Link>
+                  </div>
+                : <p className="slot-tail" style={{ marginTop: 12 }}>Reader Pelajaran 26–50 menyusul setelah Buku I.</p>}
             </div>
           </Reveal>
         ))}
