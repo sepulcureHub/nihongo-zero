@@ -1,254 +1,370 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useStore, useUI } from "@/lib/store";
-import { speak, speakSeq } from "@/lib/audio";
-import { flushSave } from "@/lib/cloudSync";
+import { BAB1_VOCAB, BAB1_EXTRA, BAB1_COUNTRIES, BAB1_ORGS, BAB1_PATTERNS, BAB1_QA, BAB1_DIALOG, BAB1_DIALOG_TITLE, BAB1_DIALOG_SCENE, BAB1_NATIONS, BAB1_LANGS, BAB1_GRAMMAR, BAB1_LEGEND, BAB1_USAGE, BAB1_REF_NOTE, BAB1_REF_SOURCE } from "@/lib/minnaBab1";
 import { Reveal } from "@/components/ui";
-import { BAB1_VOCAB, BAB1_EXTRA, BAB1_COUNTRIES, BAB1_ORGS, BAB1_PATTERNS, BAB1_QA, BAB1_DIALOG, BAB1_NATIONS, BAB1_GRAMMAR, BAB1_QUIZ, type B1Word } from "@/lib/minnaBab1";
-const NAV = [
-  { id: "kosakata", label: "I. Kosa Kata" }, { id: "terjemahan", label: "II. Terjemahan" },
-  { id: "referensi", label: "III. Referensi" }, { id: "tatabahasa", label: "IV. Tata Bahasa" }, { id: "uji", label: "Uji cepat" }
+import { speak, speakSeq } from "@/lib/audio";
+import { useStore, useUI } from "@/lib/store";
+import { flushSave } from "@/lib/cloudSync";
+import { toDraft, type MinnaWord } from "@/lib/vocabGuard";
+const LANG_MAP = new Map(BAB1_LANGS.map(l => [l.jp, l] as const));
+const IMPORT_WORDS: { id: string; w: MinnaWord; tag: string }[] = [
+  ...BAB1_VOCAB.map((w, i) => ({ id: `mnn1-${i + 1}`, w, tag: "kosakata inti" })),
+  ...BAB1_EXTRA.map((w, i) => ({ id: `mnn1x-${i + 1}`, w, tag: "練習 C" })),
+  ...BAB1_COUNTRIES.map((w, i) => ({ id: `mnn1c-${i + 1}`, w, tag: "negara" })),
+  ...BAB1_ORGS.map((w, i) => ({ id: `mnn1o-${i + 1}`, w, tag: "organisasi" })),
+  ...BAB1_NATIONS.map((n, i) => ({ id: `mnn1n-${i + 1}`, w: { jp: n.people, kanji: "", r: `${n.r}jin`, id: `orang ${n.id}`, note: `warga negara ${n.id}` }, tag: "warga negara" })),
+  ...BAB1_LANGS.map((l, i) => ({ id: `mnn1l-${i + 1}`, w: { jp: l.jp, kanji: "", r: l.r, id: l.id }, tag: "bahasa" }))
 ];
-const SEC: React.CSSProperties = { scrollMarginTop: "calc(var(--top) + 20px)" };
-function Words({ list }: { list: B1Word[] }) {
-  return (
-    <div className="ex-chips" style={{ marginTop: 0 }}>
-      {list.map(x => (
-        <button key={x.jp} className="ex" onClick={() => speak(x.jp)} title={x.note || "Klik untuk mendengar"}>
-          <b className="jp">{x.kanji || x.jp}</b><span>{x.r}</span><em>{x.id} · 🔊</em>
-        </button>
-      ))}
-    </div>
-  );
-}
+const IMPORT_TOTAL = IMPORT_WORDS.length;
 export default function BabSatuClient() {
+  const [tab, setTab] = useState<"vocab" | "grammar" | "dialog" | "ref">("vocab");
+  const [importing, setImporting] = useState(false);
   const vocab = useStore(s => s.vocab);
   const saveVocab = useStore(s => s.saveVocab);
+  const audio = useStore(s => s.audio);
   const toast = useUI(s => s.toast);
-  const [importing, setImporting] = useState(false);
-  const [qi, setQi] = useState(0);
-  const [picked, setPicked] = useState(-1);
-  const [score, setScore] = useState(0);
-  const [done, setDone] = useState(false);
-  const q = BAB1_QUIZ[qi];
-  const answer = (i: number) => { if (picked !== -1) return; setPicked(i); if (i === q.answer) setScore(s => s + 1); };
-  const next = () => { if (qi === BAB1_QUIZ.length - 1) { setDone(true); return; } setQi(qi + 1); setPicked(-1); };
-  const retry = () => { setQi(0); setPicked(-1); setScore(0); setDone(false); };
-  const importVocab = async () => {
+  const say = (text: string) => { if (audio) speak(text); };
+  const sayAll = (lines: string[]) => { if (audio) speakSeq(lines); };
+  const importAll = async () => {
     setImporting(true);
     const have = new Set(vocab.map(v => v.id));
-    let added = 0;
-    BAB1_VOCAB.forEach((x, i) => {
-      const id = `mnn1-${i + 1}`;
-      if (!have.has(id)) added++;
-      saveVocab({ id, jp: x.kanji || x.jp, romaji: x.r, arti: x.id, cat: "buatan", note: x.note ? `Minna I · Bab 1 — ${x.note}` : "Minna no Nihongo I · Bab 1", custom: true });
-    });
+    const seen = new Set(vocab.map(v => v.jp));
+    let added = 0, skipped = 0, failed = 0;
+    for (const it of IMPORT_WORDS) {
+      try {
+        const d = toDraft(it.id, it.w, `Minna I · Bab 1 · ${it.tag}`);
+        if (!d) { skipped++; continue; }
+        if (seen.has(d.jp) && !have.has(d.id)) { skipped++; continue; }
+        if (!have.has(d.id)) added++;
+        seen.add(d.jp);
+        saveVocab({ id: d.id, jp: d.jp, romaji: d.romaji, arti: d.arti, cat: "buatan", note: d.note, custom: true });
+      } catch { failed++; }
+    }
     await flushSave();
     setImporting(false);
-    toast(added ? `✓ ${added} kata Bab 1 masuk Kamus.` : "Semua kata Bab 1 sudah ada di Kamus — datanya diperbarui.");
+    toast(added ? `✓ ${added} kata Bab 1 masuk Kamus${skipped ? `, ${skipped} dilewati` : ""}${failed ? `, ${failed} gagal` : ""}.` : "Semua kata Bab 1 sudah ada di Kamus — datanya diperbarui.");
   };
   return (
     <>
       <Reveal className="page-head">
-        <p className="eyebrow"><span className="kanji-badge">皆</span> Minna no Nihongo I · Bab 1</p>
-        <h1>Bab 1 — perkenalan diri: は・です・か・も・の・さん</h1>
-        <p className="lead">Pelajaran pertama membangun cara memperkenalkan diri dan menyebut profesi orang lain. Isinya 19 kosakata inti, ungkapan perkenalan, empat pola kalimat, dialog 「初めまして」, tabel negara·orang·romaji, dan enam poin tata bahasa. Klik contoh mana pun untuk mendengar.</p>
+        <p className="eyebrow"><span className="kanji-badge">一</span> Minna no Nihongo I · Pelajaran 1</p>
+        <h1>Perkenalan Diri — は・です・か・も・の・さん</h1>
+        <p className="lead">Pelajaran pertama membangun cara memperkenalkan diri dan menyebut profesi orang lain. Isinya 20 kosakata inti, ungkapan perkenalan, empat pola kalimat, dialog 初めまして, tabel negara·orang·bahasa, dan enam poin tata bahasa dengan sepuluh contoh bernomor. Halaman ini murni materi — semua pengujian ada di halaman Latihan.</p>
         <div className="head-row">
           <span className="chip gold static">{BAB1_VOCAB.length} kosakata inti</span>
-          <span className="chip static">{BAB1_GRAMMAR.length} poin tata bahasa</span>
-          <span className="chip blue static">{BAB1_NATIONS.length} negara</span>
-          <span className="chip green static">Klik = dengar</span>
-          <Link href="/minna/intro" className="chip">← Pengenalan</Link>
-          <Link href="/minna" className="chip">Minna</Link>
+          <span className="chip static">{BAB1_GRAMMAR.length} tata bahasa</span>
+          <span className="chip green static">10 contoh kalimat</span>
+          <Link href="/latihan" className="chip">練 Latihan soal →</Link>
         </div>
       </Reveal>
-      <nav className="rule-nav" aria-label="Navigasi seksi" style={{ position: "static" }}>
-        {NAV.map(n => <a key={n.id} href={`#b1-${n.id}`} className="rule-anchor">{n.label}</a>)}
-      </nav>
-      <section id="b1-kosakata" className="rule-sec" style={SEC}>
-        <div className="sec-head"><span className="kanji-badge">語</span><div><h2>I. Kosa Kata</h2><p>Sembilan belas kata inti Pelajaran 1, plus ungkapan perkenalan, nama negara, dan nama organisasi yang dipakai di contoh.</p></div></div>
-        <div className="card">
-          <div className="srs-head" style={{ marginBottom: 12 }}>
-            <div style={{ flex: 1, minWidth: 200 }}>
-              <p className="mini-label">Kosakata inti · {BAB1_VOCAB.length} kata</p>
-              <p className="muted" style={{ fontSize: 12 }}>Kata yang ada kanji-nya ditampilkan dalam kanji; romaji dan artinya menyusul di bawah.</p>
+      <Reveal delay={60}>
+        <div className="toolbar" style={{ marginBottom: 18 }}>
+          <button className={`btn ${tab === "vocab" ? "btn-primary" : ""}`} onClick={() => setTab("vocab")}>語 Kosakata</button>
+          <button className={`btn ${tab === "grammar" ? "btn-primary" : ""}`} onClick={() => setTab("grammar")}>文法 Tata Bahasa</button>
+          <button className={`btn ${tab === "dialog" ? "btn-primary" : ""}`} onClick={() => setTab("dialog")}>会話 Dialog</button>
+          <button className={`btn ${tab === "ref" ? "btn-primary" : ""}`} onClick={() => setTab("ref")}>参 Referensi</button>
+        </div>
+      </Reveal>
+      {tab === "vocab" && (
+        <>
+          <Reveal delay={90}>
+            <div className="sec-head">
+              <span className="kanji-badge">語</span>
+              <div><h2>Kosakata Inti — {BAB1_VOCAB.length} Kata</h2><p>Kata yang punya kanji ditampilkan dalam kanji; romaji dan artinya menyusul di bawah.</p></div>
             </div>
-            <button className="btn btn-primary btn-sm" onClick={() => void importVocab()} disabled={importing}>{importing ? "Mengimpor…" : "⇩ Impor ke Kamus"}</button>
-          </div>
-          <Words list={BAB1_VOCAB} />
-          <p className="slot-tail" style={{ marginTop: 14 }}>Tombol impor mengirim seluruh kata Bab 1 ke Kamus akun lu (tersimpan di Supabase). ID-nya tetap, jadi impor ulang cuma memperbarui — nggak bikin dobel.</p>
-        </div>
-        <div className="mini-card">
-          <p className="mini-label">Catatan pemakaian yang sering ketuker</p>
-          <ul className="pd-mist" style={{ marginTop: 4 }}>
-            <li>せんせい untuk menyebut guru/dosen orang lain; kalau profesi sendiri pakai きょうし.</li>
-            <li>かいしゃいん berdiri sendiri; しゃいん harus bersama nama perusahaan (IMCの しゃいん).</li>
-            <li>あのかた lebih sopan dari あのひと; どなた lebih sopan dari だれ; おいくつ lebih sopan dari なんさい.</li>
-            <li>～さん tidak untuk nama sendiri. Untuk anak kecil pakai ～ちゃん.</li>
-            <li>あなた hanya untuk hubungan sangat dekat — kalau namanya sudah tahu, pakai nama + さん.</li>
-          </ul>
-        </div>
-        <div className="mini-card">
-          <p className="mini-label">はい・いいえ dan ungkapan perkenalan (練習 C)</p>
-          <Words list={BAB1_EXTRA} />
-        </div>
-        <div className="grid g2">
-          <div className="mini-card" style={{ marginTop: 16 }}>
-            <p className="mini-label">Negara yang dipakai di latihan</p>
-            <Words list={BAB1_COUNTRIES} />
-          </div>
-          <div className="mini-card" style={{ marginTop: 16 }}>
-            <p className="mini-label">Organisasi contoh (fiksi)</p>
-            <Words list={BAB1_ORGS} />
-          </div>
-        </div>
-      </section>
-      <section id="b1-terjemahan" className="rule-sec" style={SEC}>
-        <div className="sec-head"><span className="kanji-badge">訳</span><div><h2>II. Terjemahan</h2><p>Empat pola kalimat utama, contoh tanya-jawab, dan dialog perkenalan. Klik untuk mendengar.</p></div></div>
-        <div className="card">
-          <p className="mini-label">Pola kalimat</p>
-          <div className="ep-sents" style={{ marginTop: 8 }}>
-            {BAB1_PATTERNS.map((p, i) => (
-              <div key={p.jp} className="ep-sent">
-                <button className="ep-sent-main" onClick={() => speak(p.jp)}>
-                  <span className="ep-sent-jp jp"><b style={{ color: "var(--gold)" }}>{i + 1}.</b> {p.jp}</span>
-                  <span className="ep-sent-r">{p.r}</span>
-                  <span className="ep-sent-a">{p.id}</span>
-                  <span className="ep-sent-spk">🔊</span>
-                </button>
-              </div>
+          </Reveal>
+          <Reveal delay={100}>
+            <div className="card">
+              <p className="mini-label">IMPOR KE SISTEM</p>
+              <p className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Satu klik mengirim {IMPORT_TOTAL} kata Bab 1 ke Kamus akun lu: kosakata inti, ungkapan 練習 C, nama negara, organisasi contoh, sebutan ～人, dan semua nama bahasa. ID-nya tetap, jadi impor ulang cuma memperbarui — nggak bikin dobel.</p>
+              <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => void importAll()} disabled={importing}>{importing ? "Mengimpor…" : `⇩ Impor ${IMPORT_TOTAL} kata ke Kamus`}</button>
+            </div>
+          </Reveal>
+          <div className="grid g4" style={{ marginTop: 16 }}>
+            {BAB1_VOCAB.map((v, i) => (
+              <Reveal key={v.jp} delay={i * 25}>
+                <div className="card" style={{ height: "100%" }}>
+                  <p className="jp" style={{ fontSize: 18, fontWeight: 600 }}>{v.kanji || v.jp}</p>
+                  {v.kanji && <p className="jp muted" style={{ fontSize: 14, marginTop: 2 }}>{v.jp}</p>}
+                  <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>{v.r}</p>
+                  <p style={{ fontSize: 13, marginTop: 8 }}>{v.id}</p>
+                  {v.note && <p className="trap" style={{ fontSize: 11, marginTop: 6 }}>{v.note}</p>}
+                  <button className="btn btn-ghost" style={{ marginTop: 8, padding: "4px 8px", fontSize: 12 }} onClick={() => say(v.jp)}>🔊</button>
+                </div>
+              </Reveal>
             ))}
           </div>
-        </div>
-        <div className="card" style={{ marginTop: 16 }}>
-          <p className="mini-label">Contoh kalimat · tanya dan jawab</p>
-          <div className="ep-sents" style={{ marginTop: 8 }}>
-            {BAB1_QA.map((x, i) => (
-              <div key={x.q} className="ep-sent">
-                <button className="ep-sent-main" onClick={() => speakSeq([x.q, x.a])}>
-                  <span className="ep-sent-jp jp"><b style={{ color: "var(--gold)" }}>{i + 1}.</b> {x.q}</span>
-                  <span className="ep-sent-r">{x.qr}</span>
-                  <span className="ep-sent-a">{x.qid}</span>
-                  <span className="ep-sent-spk">▶</span>
-                </button>
-                <div className="ep-reply">
-                  <div className="dlg-line">
-                    <span className="dlg-sp b">答</span>
-                    <button className="ep-reply-btn" onClick={() => speak(x.a)}>
-                      <span className="jp">{x.a}</span><small>{x.ar}</small><em>{x.aid}</em>
-                    </button>
+          <Reveal delay={130}>
+            <div className="sec-head" style={{ marginTop: 26 }}>
+              <span className="kanji-badge">注</span>
+              <div><h2>Catatan Pemakaian yang Sering Ketuker</h2><p>Lima pasangan yang bikin pemula salah pilih kata. Baca ini sebelum latihan.</p></div>
+            </div>
+          </Reveal>
+          <Reveal delay={140}>
+            <div className="mn-sub">
+              {BAB1_USAGE.map((u, i) => (
+                <div key={u} className="mn-sub-row"><b>{i + 1}</b><span style={{ fontSize: 13 }}>{u}</span></div>
+              ))}
+            </div>
+          </Reveal>
+          <Reveal delay={150}>
+            <div className="sec-head" style={{ marginTop: 26 }}>
+              <span className="kanji-badge">表</span>
+              <div><h2>Ungkapan Perkenalan — 練習 C</h2><p>Delapan ungkapan yang dipakai di latihan dan percakapan pelajaran ini.</p></div>
+            </div>
+          </Reveal>
+          <div className="grid g2">
+            {BAB1_EXTRA.map((v, i) => (
+              <Reveal key={v.jp} delay={i * 40}>
+                <div className="card" style={{ height: "100%" }}>
+                  <p className="jp" style={{ fontSize: 16, fontWeight: 600 }}>{v.jp}</p>
+                  <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>{v.r}</p>
+                  <p style={{ fontSize: 14, marginTop: 8 }}>{v.id}</p>
+                  {v.note && <p className="trap" style={{ fontSize: 12, marginTop: 8 }}>{v.note}</p>}
+                  <button className="btn btn-ghost" style={{ marginTop: 12 }} onClick={() => say(v.jp)}>🔊 Dengar</button>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+          <Reveal delay={170}>
+            <div className="sec-head" style={{ marginTop: 26 }}>
+              <span className="kanji-badge">国</span>
+              <div><h2>Negara yang Dipakai di Latihan</h2><p>Sepuluh negara yang muncul di contoh kalimat dan dialog.</p></div>
+            </div>
+          </Reveal>
+          <div className="grid g3">
+            {BAB1_COUNTRIES.map((v, i) => (
+              <Reveal key={v.jp} delay={i * 30}>
+                <div className="card" style={{ height: "100%" }}>
+                  <p className="jp" style={{ fontSize: 18, fontWeight: 600 }}>{v.jp}</p>
+                  <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>{v.r}</p>
+                  <p style={{ fontSize: 13, marginTop: 8 }}>{v.id}</p>
+                  <button className="btn btn-ghost" style={{ marginTop: 8, padding: "4px 8px", fontSize: 12 }} onClick={() => say(v.jp)}>🔊</button>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+          <Reveal delay={180}>
+            <div className="sec-head" style={{ marginTop: 26 }}>
+              <span className="kanji-badge">組</span>
+              <div><h2>Organisasi Contoh</h2><p>Tujuh nama perusahaan, rumah sakit, dan universitas fiksi dari buku. Dipakai bareng partikel の.</p></div>
+            </div>
+          </Reveal>
+          <div className="grid g3">
+            {BAB1_ORGS.map((v, i) => (
+              <Reveal key={v.jp} delay={i * 30}>
+                <div className="card" style={{ height: "100%" }}>
+                  <p className="jp" style={{ fontSize: 17, fontWeight: 600 }}>{v.jp}</p>
+                  <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>{v.r}</p>
+                  <p style={{ fontSize: 13, marginTop: 8 }}>{v.id}</p>
+                  <button className="btn btn-ghost" style={{ marginTop: 8, padding: "4px 8px", fontSize: 12 }} onClick={() => say(v.jp)}>🔊</button>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+          <Reveal delay={190}>
+            <div className="sec-head" style={{ marginTop: 26 }}>
+              <span className="kanji-badge">記</span>
+              <div><h2>Arti Tanda di Daftar Kosakata</h2><p>Empat tanda ini dipakai konsisten di seluruh buku. Kalau lu paham artinya, semua daftar kosakata jadi lebih gampang dibaca.</p></div>
+            </div>
+          </Reveal>
+          <Reveal delay={200}>
+            <div className="mn-legend">
+              {BAB1_LEGEND.map(l => (
+                <div key={l.mark} className="mn-legend-row">
+                  <span className="mn-legend-mark">{l.mark}</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ fontSize: 13.5 }}>{l.meaning}</p>
+                    <p className="jp muted" style={{ fontSize: 12, marginTop: 3 }}>{l.sample}</p>
                   </div>
                 </div>
-              </div>
+              ))}
+            </div>
+          </Reveal>
+        </>
+      )}
+      {tab === "grammar" && (
+        <>
+          <Reveal delay={90}>
+            <div className="sec-head">
+              <span className="kanji-badge">文</span>
+              <div><h2>Tata Bahasa — {BAB1_GRAMMAR.length} Poin Lengkap</h2><p>Poin 1 dan 3 punya sub-poin bernomor seperti di buku, dan contohnya pakai nomor ① sampai ⑩.</p></div>
+            </div>
+          </Reveal>
+          <div className="stack">
+            {BAB1_GRAMMAR.map((g, i) => (
+              <Reveal key={g.no} delay={i * 60}>
+                <div className="card">
+                  <div className="sec-head" style={{ marginTop: 0 }}>
+                    <span className="kanji-badge">{g.no}</span>
+                    <div><h3 style={{ fontSize: 18 }}>{g.title}</h3><p className="muted">{g.formula}</p></div>
+                  </div>
+                  <p style={{ fontSize: 14, marginTop: 12 }}>{g.body}</p>
+                  {g.sub && (
+                    <div className="mn-sub">
+                      {g.sub.map(s => (
+                        <div key={s.label} className="mn-sub-row"><b>{s.label})</b><span style={{ fontSize: 13 }}>{s.body}</span></div>
+                      ))}
+                    </div>
+                  )}
+                  {g.note && <p className="trap" style={{ fontSize: 13, marginTop: 12 }}><b>Perhatian:</b> {g.note}</p>}
+                  <div style={{ marginTop: 16 }}>
+                    <p className="mini-label">Contoh</p>
+                    {g.ex.map(x => (
+                      <div key={x.jp} className="card" style={{ marginTop: 8, padding: 12 }}>
+                        <div className="mn-ex-row">
+                          {x.n && <span className="mn-ex-n" aria-hidden>{x.n}</span>}
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <p className="jp" style={{ fontSize: 15 }}>{x.jp}</p>
+                            <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>{x.r}</p>
+                            <p style={{ fontSize: 13, marginTop: 6 }}>{x.id}</p>
+                          </div>
+                        </div>
+                        <button className="btn btn-ghost" style={{ marginTop: 8, padding: "4px 8px", fontSize: 12 }} onClick={() => say(x.jp)}>🔊 Dengar</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </Reveal>
             ))}
           </div>
-        </div>
-        <div className="card" style={{ marginTop: 16 }}>
-          <div className="srs-head" style={{ marginBottom: 12 }}>
-            <div style={{ flex: 1, minWidth: 200 }}>
-              <p className="mini-label">Percakapan · 初めまして (Salam kenal)</p>
-              <p className="muted" style={{ fontSize: 12 }}>Yamada memperkenalkan Miller kepada Sato. Klik baris untuk mendengar satu kalimat.</p>
+          <Reveal delay={140}>
+            <div className="sec-head" style={{ marginTop: 26 }}>
+              <span className="kanji-badge">型</span>
+              <div><h2>Pola Kalimat Dasar</h2><p>Empat pola yang jadi kerangka seluruh pelajaran ini.</p></div>
             </div>
-            <button className="btn btn-sm" onClick={() => speakSeq(BAB1_DIALOG.map(l => l.jp))}>▶ Putar seluruh dialog</button>
-          </div>
-          <div className="ep-sents">
-            {BAB1_DIALOG.map((l, i) => (
-              <div key={i} className="ep-sent">
-                <button className="ep-sent-main" onClick={() => speak(l.jp)}>
-                  <span className="ep-sent-jp jp"><b style={{ color: "var(--gold)" }}>{l.who}：</b>{l.jp}</span>
-                  <span className="ep-sent-r">{l.r}</span>
-                  <span className="ep-sent-a">{l.id}</span>
-                  <span className="ep-sent-spk">🔊</span>
-                </button>
-              </div>
+          </Reveal>
+          <div className="stack">
+            {BAB1_PATTERNS.map((p, i) => (
+              <Reveal key={p.jp} delay={i * 60}>
+                <div className="card">
+                  <p className="jp" style={{ fontSize: 16, fontWeight: 600 }}><b style={{ color: "var(--gold)" }}>{i + 1}.</b> {p.jp}</p>
+                  <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>{p.r}</p>
+                  <p style={{ fontSize: 14, marginTop: 8 }}>{p.id}</p>
+                  <button className="btn btn-ghost" style={{ marginTop: 12 }} onClick={() => say(p.jp)}>🔊 Dengar</button>
+                </div>
+              </Reveal>
             ))}
           </div>
-        </div>
-      </section>
-      <section id="b1-referensi" className="rule-sec" style={SEC}>
-        <div className="sec-head"><span className="kanji-badge">参</span><div><h2>III. Kata-Kata Referensi dan Informasi</h2><p>国・人・ローマ字 — nama negara, sebutan warga negaranya, dan cara bacanya. Kolom negara dan kolom orang punya suara sendiri: klik yang mana pun untuk mendengar bunyi kolom itu saja.</p></div></div>
-        <div className="card">
-          <div className="srs-head" style={{ marginBottom: 10 }}>
-            <div style={{ flex: 1, minWidth: 200 }}>
-              <p className="mini-label">Tabel {BAB1_NATIONS.length} negara</p>
-              <p className="muted" style={{ fontSize: 12 }}>Klik <b style={{ color: "var(--text)" }}>negara</b> untuk mendengar nama negaranya, klik <b style={{ color: "var(--blue)" }}>orangnya</b> untuk mendengar sebutan ～人-nya. Kolom ketiga adalah romaji nama negara, bukan suara.</p>
+        </>
+      )}
+      {tab === "dialog" && (
+        <>
+          <Reveal delay={90}>
+            <div className="sec-head">
+              <span className="kanji-badge">会</span>
+              <div><h2>Percakapan — {BAB1_DIALOG_TITLE}</h2><p>Yamada memperkenalkan Miller kepada Sato. Klik baris buat mendengar satu kalimat, atau putar semuanya berurutan.</p></div>
             </div>
-          </div>
-          <div className="vtbl" style={{ marginTop: 8 }}>
-            <div className="vrow static" style={{ gridTemplateColumns: "1fr 1fr 1fr", background: "none", border: 0, padding: "0 12px" }}>
-              <span className="mini-label" style={{ margin: 0 }}>国 · Negara 🔊</span>
-              <span className="mini-label" style={{ margin: 0 }}>人 · Orang 🔊</span>
-              <span className="mini-label" style={{ margin: 0 }}>ローマ字 · Romaji</span>
-            </div>
-            {BAB1_NATIONS.map(n => (
-              <div key={n.country} className="vrow static" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-                <button className="dm-swap jp" style={{ color: "var(--text)", fontSize: 15 }} onClick={() => speak(n.country)} title={`Dengar ${n.country}`}>{n.country}</button>
-                <button className="dm-swap jp" style={{ color: "var(--blue)", fontSize: 15 }} onClick={() => speak(n.people)} title={`Dengar ${n.people}`}>{n.people}</button>
-                <span className="vrow-c" style={{ fontSize: 13 }}>{n.r}</span>
-              </div>
-            ))}
-          </div>
-          <p className="slot-tail" style={{ marginTop: 14 }}>Pola umumnya nama negara + 人 untuk warga negaranya (アメリカ → アメリカ人). Sebagian besar nama negara ditulis katakana, tapi 韓国・中国・日本 pakai kanji — bacaannya kankoku・chūgoku・nihon, bukan bentuk katakana.</p>
-        </div>
-      </section>
-      <section id="b1-tatabahasa" className="rule-sec" style={SEC}>
-        <div className="sec-head"><span className="kanji-badge">文</span><div><h2>IV. Keterangan Tata Bahasa</h2><p>Enam poin yang membangun kalimat perkenalan. Tiap poin ada rumus, penjelasan, catatan, dan contoh bernomor.</p></div></div>
-        {BAB1_GRAMMAR.map(g => (
-          <div key={g.no} className="card" style={{ marginTop: 14, borderLeft: "3px solid var(--red)" }}>
-            <p className="mini-label">Poin {g.no}</p>
-            <h3 style={{ fontSize: 17 }}>{g.title}</h3>
-            <div className="vp-formula" style={{ marginTop: 10 }}>
-              <span className="mini-label" style={{ margin: 0 }}>Rumus</span>
-              <code className="jp">{g.formula}</code>
-            </div>
-            <p style={{ fontSize: 13, marginTop: 12 }}>{g.body}</p>
-            {g.note && <p className="trap"><b>⚠ Perhatian:</b> {g.note}</p>}
-            <div className="ep-sents">
-              {g.ex.map(x => (
-                <div key={x.jp} className="ep-sent">
-                  <button className="ep-sent-main" onClick={() => speak(x.jp)}>
-                    <span className="ep-sent-jp jp">{x.jp}</span>
-                    <span className="ep-sent-r">{x.r}</span>
-                    <span className="ep-sent-a">{x.id}</span>
-                    <span className="ep-sent-spk">🔊</span>
-                  </button>
+          </Reveal>
+          <Reveal delay={110}>
+            <div className="card">
+              <button className="btn btn-primary" style={{ marginBottom: 8 }} onClick={() => sayAll(BAB1_DIALOG.map(l => l.jp))}>🔊 Putar Semua Dialog</button>
+              <p className="mn-scene muted">{BAB1_DIALOG_SCENE}</p>
+              {BAB1_DIALOG.map(l => (
+                <div key={l.jp} className="card" style={{ marginTop: 8 }}>
+                  <p className="mini-label" style={{ color: "var(--gold)" }}>{l.who}</p>
+                  <p className="jp" style={{ fontSize: 16, fontWeight: 600, marginTop: 8 }}>{l.jp}</p>
+                  <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>{l.r}</p>
+                  <p style={{ fontSize: 14, marginTop: 8 }}>{l.id}</p>
+                  <button className="btn btn-ghost" style={{ marginTop: 12, padding: "4px 8px", fontSize: 12 }} onClick={() => say(l.jp)}>🔊 Dengar</button>
                 </div>
               ))}
             </div>
-          </div>
-        ))}
-      </section>
-      <section id="b1-uji" className="rule-sec" style={SEC}>
-        <div className="sec-head"><span className="kanji-badge">検</span><div><h2>Uji cepat Bab 1</h2><p>Sepuluh soal mencakup semua poin tata bahasa dan kosakata di atas. Jawaban langsung diberi tahu.</p></div></div>
-        {!done ? (
-          <div className="card" style={{ maxWidth: 640 }}>
-            <div className="hud"><span>Soal <b>{qi + 1}/{BAB1_QUIZ.length}</b></span><span>✓ Benar <b>{score}</b></span></div>
-            <p style={{ fontSize: 15, fontWeight: 700, margin: "10px 0 14px" }}>{q.q}</p>
-            <div className="opts">
-              {q.opts.map((o, i) => (
-                <button key={i} className={`opt ${picked === -1 ? "" : i === q.answer ? "ok" : i === picked ? "bad" : "dim"}`} disabled={picked !== -1} onClick={() => answer(i)} style={{ fontSize: 15 }}>{o}</button>
-              ))}
+          </Reveal>
+          <Reveal delay={140}>
+            <div className="sec-head" style={{ marginTop: 26 }}>
+              <span className="kanji-badge">問</span>
+              <div><h2>Contoh Kalimat — {BAB1_QA.length} Pasang</h2><p>Tujuh tanya-jawab dari buku, lengkap dengan romaji dan terjemahannya.</p></div>
             </div>
-            <p className={`feedback ${picked === -1 ? "" : picked === q.answer ? "good" : "nope"}`}>{picked === -1 ? "\u00A0" : `${picked === q.answer ? "✓ Benar." : "✗ Belum."} ${q.explain}`}</p>
-            {picked !== -1 && <div className="cta-row" style={{ justifyContent: "center" }}><button className="btn btn-primary btn-sm" onClick={next}>{qi === BAB1_QUIZ.length - 1 ? "Lihat hasil →" : "Lanjut →"}</button></div>}
+          </Reveal>
+          <div className="stack">
+            {BAB1_QA.map((x, i) => (
+              <Reveal key={x.q} delay={i * 50}>
+                <div className="card">
+                  <p className="mini-label">Contoh {i + 1}</p>
+                  <p className="jp" style={{ fontSize: 16, fontWeight: 600, marginTop: 8 }}>{x.q}</p>
+                  <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>{x.qr}</p>
+                  <p style={{ fontSize: 14, marginTop: 6 }}>{x.qid}</p>
+                  <div style={{ marginTop: 16, padding: 12, background: "var(--surface2)", borderRadius: 8 }}>
+                    <p className="mini-label" style={{ color: "var(--green)" }}>Jawaban</p>
+                    <p className="jp" style={{ fontSize: 15, fontWeight: 600, marginTop: 8 }}>{x.a}</p>
+                    <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>{x.ar}</p>
+                    <p style={{ fontSize: 13, marginTop: 6 }}>{x.aid}</p>
+                  </div>
+                  <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
+                    <button className="btn btn-ghost" style={{ padding: "4px 8px", fontSize: 12 }} onClick={() => say(x.q)}>🔊 Pertanyaan</button>
+                    <button className="btn btn-ghost" style={{ padding: "4px 8px", fontSize: 12 }} onClick={() => sayAll([x.q, x.a])}>▶ Putar berurutan</button>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
           </div>
-        ) : (
-          <div className="card" style={{ maxWidth: 640, textAlign: "center" }}>
-            <p className="grade" style={{ color: score >= 8 ? "var(--green)" : "var(--gold)" }}>{score}/{BAB1_QUIZ.length}</p>
-            <h2 style={{ marginTop: 8 }}>{score >= 8 ? "Mantap — Bab 1 sudah pegang." : "Oke, baca lagi poin yang masih goyah lalu ulang."}</h2>
-            <div className="cta-row" style={{ justifyContent: "center" }}>
-              <button className="btn btn-primary" onClick={retry}>↻ Ulangi</button>
-              <Link href="/kamus" className="btn">辞 Buka Kamus</Link>
-              <Link href="/minna" className="btn">← Kembali ke Minna</Link>
+        </>
+      )}
+      {tab === "ref" && (
+        <>
+          <Reveal delay={90}>
+            <div className="sec-head">
+              <span className="kanji-badge">参</span>
+              <div><h2>Kata-Kata Referensi dan Informasi</h2><p>国・人・ことば — nama negara, sebutan warga negaranya, dan bahasa yang dipakai. Tabel tiga kolom dari buku, bukan cuma daftar negara.</p></div>
             </div>
+          </Reveal>
+          <div className="grid g4">
+            {BAB1_NATIONS.map((n, i) => (
+              <Reveal key={n.country} delay={i * 25}>
+                <div className="card" style={{ height: "100%" }}>
+                  <p className="jp" style={{ fontSize: 17, fontWeight: 700 }}>{n.country}</p>
+                  <p style={{ fontSize: 12.5, marginTop: 2 }}>{n.id}</p>
+                  <p className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>{n.r}</p>
+                  <button className="btn btn-ghost" style={{ marginTop: 8, padding: "4px 8px", fontSize: 12 }} onClick={() => say(n.country)}>🔊 Negara</button>
+                  <div style={{ marginTop: 10, padding: 10, background: "var(--surface2)", borderRadius: 10 }}>
+                    <p className="mini-label">人 · ORANG</p>
+                    <p className="jp" style={{ fontSize: 15, marginTop: 4 }}>{n.people}</p>
+                    <button className="btn btn-ghost" style={{ marginTop: 6, padding: "3px 8px", fontSize: 11.5 }} onClick={() => say(n.people)}>🔊</button>
+                  </div>
+                  <p className="mini-label" style={{ marginTop: 10 }}>ことば · BAHASA</p>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+                    {n.lang.map(l => (
+                      <button key={l} className="chip static" style={{ cursor: "pointer", font: "inherit" }} onClick={() => say(l)} title={LANG_MAP.get(l)?.id ?? l}>{l} 🔊</button>
+                    ))}
+                  </div>
+                </div>
+              </Reveal>
+            ))}
           </div>
-        )}
-      </section>
+          <Reveal delay={140}>
+            <p className="trap" style={{ marginTop: 18 }}>{BAB1_REF_NOTE}</p>
+          </Reveal>
+          <Reveal delay={150}>
+            <div className="sec-head" style={{ marginTop: 26 }}>
+              <span className="kanji-badge">語</span>
+              <div><h2>{BAB1_LANGS.length} Nama Bahasa</h2><p>Semua bahasa yang muncul di tabel di atas, dikumpulkan jadi satu. Akhiran ～語 inilah yang dipakai lagi di Pelajaran 2.</p></div>
+            </div>
+          </Reveal>
+          <div className="grid g3">
+            {BAB1_LANGS.map((l, i) => (
+              <Reveal key={l.jp} delay={i * 30}>
+                <div className="card" style={{ height: "100%" }}>
+                  <p className="jp" style={{ fontSize: 18, fontWeight: 600 }}>{l.jp}</p>
+                  <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>{l.r}</p>
+                  <p style={{ fontSize: 13, marginTop: 8 }}>{l.id}</p>
+                  <button className="btn btn-ghost" style={{ marginTop: 8, padding: "4px 8px", fontSize: 12 }} onClick={() => say(l.jp)}>🔊 Dengar</button>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+          <Reveal delay={170}>
+            <p className="muted mn-src">{BAB1_REF_SOURCE}</p>
+          </Reveal>
+        </>
+      )}
       <Reveal delay={100}>
-        <p className="trap" style={{ marginTop: 18 }}>
-          <b>⚠ Sumber:</b> cakupan materi mengikuti Pelajaran 1 Minna no Nihongo I edisi Indonesia (hak cipta 3A Corporation) via arsip renren-archive; penjelasan ditulis ulang dengan bahasa NIHONGO ZERO untuk belajar pribadi. Nama perusahaan dan universitas di contoh adalah fiksi dari buku. Suara dihasilkan Web Speech API browser.
-        </p>
+        <div className="card" style={{ marginTop: 26 }}>
+          <p className="mini-label">PENGUJIAN DIPINDAH</p>
+          <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>Soal buat pelajaran ini nggak lagi ada di halaman materi. Semuanya sekarang di halaman Latihan, sumber <b>Minna Bab 1</b> — maksimal 20 soal per sesi, bisa dicampur dengan Bab 2.</p>
+          <Link href="/latihan" className="btn btn-primary" style={{ marginTop: 12 }}>練 Buka halaman Latihan →</Link>
+        </div>
       </Reveal>
     </>
   );
