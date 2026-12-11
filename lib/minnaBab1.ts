@@ -127,5 +127,15 @@ export const BAB1_QUIZ: B1Quiz[] = [
   { q: "Bentuk sopan dari だれ adalah…", opts: ["どなた", "だれか", "どのひと", "あのかた"], answer: 0, explain: "どなた (donata) = bentuk sopan dari だれ." },
   { q: "Menyebut profesi guru untuk diri sendiri memakai…", opts: ["せんせい", "きょうし", "がくせい", "しゃいん"], answer: 1, explain: "せんせい untuk orang lain; きょうし untuk menyebut profesi sendiri." },
   { q: "しゃいん dipakai bersama…", opts: ["nama perusahaan", "nama negara", "angka usia", "kata sifat"], answer: 0, explain: "しゃいん menempel pada nama perusahaan, mis. IMCの しゃいん." },
-  { q: "Kalimat tanya biasanya diucapkan dengan intonasi…", opts: ["datar", "naik", "turun", "diam"], answer: 1, explain: "Pertanyaan berintonasi naik di ujung." }
+  { q: "Kalimat tanya biasanya diucapkan dengan intonasi…", opts: ["datar", "naik", "turun", "diam"], answer: 1, explain: "Pertanyaan berintonasi naik di ujung." },
+  { q: "Salam saat pertama kali berkenalan adalah…", opts: ["おはよう ございます", "こんにちは", "はじめまして", "さようなら"], answer: 2, explain: "はじめまして (hajimemashite) = salam perkenalan pertama." },
+  { q: "Penutup perkenalan diri yang sopan adalah…", opts: ["ありがとう", "すみません", "どうぞ よろしく", "おやすみなさい"], answer: 2, explain: "どうぞ よろしく (atau よろしく お願いします) = salam kenal / mohon kerja samanya." },
+  { q: "Orang Indonesia → インドネシア＿", opts: ["じん", "さん", "ちゃん", "さま"], answer: 0, explain: "～人 (jin) = penyebutan warga negara suatu negara." },
+  { q: "Panggilan akrab untuk anak kecil adalah…", opts: ["～さん", "～さま", "～ちゃん", "～くん"], answer: 2, explain: "～ちゃん dipakai untuk anak kecil dengan rasa akrab." },
+  { q: "Bentuk sopan dari 何歳 (umur berapa) adalah…", opts: ["なんさい", "おいくつ", "どれくらい", "いつ"], answer: 1, explain: "おいくつ (oikutsu) = bentuk sopan dari 何歳 (nansai)." },
+  { q: "Pembuka sopan sebelum bertanya hal pribadi…", opts: ["あの", "すみません", "しつれいですが", "こんにちは"], answer: 2, explain: "しつれいですが (shitsurei desu ga) = permisi/maaf, dipakai sebelum pertanyaan pribadi." },
+  { q: "ミラーさんは アメリカ＿ 来ました。", opts: ["に", "から", "で", "へ"], answer: 1, explain: "から (kara) = dari (asal kedatangan). アメリカから 来ました = datang dari Amerika." },
+  { q: "Memperkenalkan orang lain ke pihak ketiga memakai…", opts: ["わたしは ～です", "こちらは ～さんです", "あのひとは ～です", "～さんが います"], answer: 1, explain: "こちらは ～さんです (kochira wa ~san desu) = cara sopan memperkenalkan orang lain." },
+  { q: "あのかた adalah bentuk sopan dari…", opts: ["あのひと", "だれ", "あなた", "このひと"], answer: 0, explain: "あの方 (ano kata) = bentuk sopan dari あの人 (ano hito) = orang itu (jauh)." },
+  { q: "Jawaban untuk pertanyaan ya/tidak yang benar adalah…", opts: ["はい、そうです", "はい、～です", "はい、ちがいます", "はい、ありません"], answer: 1, explain: "Jawab pertanyaan ya/tidak dengan はい + predikat (bukan はい、そうです yang kurang natural di konteks ini)." }
 ];
