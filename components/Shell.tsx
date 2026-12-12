@@ -11,6 +11,7 @@ import { supabaseEnabled } from "@/lib/supabase/env";
 import { useAuth } from "./AuthProvider";
 import ThemeToggle from "./ThemeToggle";
 import { Ring } from "./ui";
+import TopbarClock from "./TopbarClock";
 
 const NAV = [
   { href: "/", kanji: "零", label: "Mulai di Sini", jp: "はじめまして" },
@@ -162,6 +163,7 @@ export default function Shell() {
         <button className="searchbtn" onClick={() => setPalette(true)} aria-label="Cari kana, kata, kalimat, atau halaman">
           <span>🔍</span><span className="searchtxt">Cari kana, kata, kalimat, halaman…</span><kbd>Ctrl K</kbd>
         </button>
+        <TopbarClock />
         <div className="top-right">
           <Link href="/materi?sub=1.5&deck=review" className={`pill due-pill ${due > 0 ? "hot" : ""}`}
             title={due > 0 ? `${due} kartu perlu ditinjau hari ini` : "Tidak ada tinjauan yang jatuh tempo"}>

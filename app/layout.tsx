@@ -3,13 +3,11 @@ import "./globals.css";
 import AuthProvider from "@/components/AuthProvider";
 import AppFrame from "@/components/AppFrame";
 import Toasts from "@/components/Toasts";
-
 export const metadata: Metadata = {
   title: "NIHONGO ZERO — Belajar Bahasa Jepang dari Nol",
   description: "Belajar bahasa Jepang dari nol sampai siap kerja di Jepang. Mulai dari 208 kana, lanjut ke partikel dan kalimat percakapan. Ada jadwal tinjauan biar nggak lupa, plus catatan progres yang jujur."
 };
 export const viewport: Viewport = { themeColor: "#f4efe4", width: "device-width", initialScale: 1 };
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" suppressHydrationWarning>
