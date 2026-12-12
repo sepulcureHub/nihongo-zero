@@ -6,13 +6,15 @@ import { Reveal } from "@/components/ui";
 import IntroClient from "./intro/IntroClient";
 import BabSatuClient from "./bab-1/BabSatuClient";
 import BabDuaClient from "./bab-2/BabDuaClient";
+import BabTigaClient from "./bab-3/BabTigaClient";
 interface MinnaUnit { id: string; kanji: string; label: string; title: string; desc: string; group: string; book: number; meta: string; ready: boolean }
 const UNITS: MinnaUnit[] = [
   { id: "peta", kanji: "図", label: "Peta Buku", title: "Peta & anatomi Minna no Nihongo", desc: "Dua buku, empat seksi per pelajaran, dan rencana integrasi ke sistem NIHONGO ZERO.", group: "Fondasi", book: 0, meta: "mulai di sini", ready: true },
   { id: "intro", kanji: "序", label: "Pengenalan", title: "Fondasi sebelum Pelajaran 1", desc: "Ciri khas bahasa Jepang, kana & mora, vokal panjang, aksen, intonasi, ungkapan kelas, dan salam.", group: "Fondasi", book: 0, meta: "wajib dibaca pertama", ready: true },
   { id: "bab-1", kanji: "一", label: "Pelajaran 1", title: "わたしは マイク・ミラーです", desc: "Kalimat nominal です, partikel は・も・の・か, akhiran ～さん／～ちゃん, dan perkenalan diri.", group: "Pelajaran", book: 0, meta: "6 tata bahasa · 20 soal", ready: true },
   { id: "bab-2", kanji: "二", label: "Pelajaran 2", title: "これは 辞書です — kata tunjuk & benda", desc: "これ・それ・あれ, この・その・あの, kepemilikan の, jawaban そうです／違います, plus etiket salam tetangga baru.", group: "Pelajaran", book: 0, meta: "3 tata bahasa · 20 soal", ready: true },
-  { id: "soon-1", kanji: "…", label: "Pelajaran 3–25", title: "Menyusul bertahap", desc: "Unit berikutnya dibangun berurutan setelah Pelajaran 2 diverifikasi.", group: "Pelajaran", book: 0, meta: "menyusul", ready: false },
+  { id: "bab-3", kanji: "三", label: "Pelajaran 3", title: "ここは 食堂です — tempat & lokasi", desc: "ここ／そこ／あそこ, こちら／そちら／あちら, どこ／どちら, asal barang dengan の, plus 11 lantai toserba.", group: "Pelajaran", book: 0, meta: "4 tata bahasa · 20 soal", ready: true },
+  { id: "soon-1", kanji: "…", label: "Pelajaran 4–25", title: "Menyusul bertahap", desc: "Unit berikutnya dibangun berurutan setelah Pelajaran 3 diverifikasi.", group: "Pelajaran", book: 0, meta: "menyusul", ready: false },
   { id: "soon-2", kanji: "…", label: "Pelajaran 26–50", title: "Menyusul setelah Buku I tuntas", desc: "Pasif, kausatif, keigo, dan bacaan panjang — dibuka setelah jalur Buku I selesai.", group: "Pelajaran", book: 1, meta: "menyusul", ready: false }
 ];
 const READY = UNITS.filter(u => u.ready);
@@ -20,7 +22,7 @@ const STEPS = READY.filter(u => u.id !== "peta");
 const PATH = UNITS.filter(u => u.id !== "peta");
 const STEP_NO = new Map(STEPS.map((u, i) => [u.id, i + 1] as const));
 const ACCENT = ["var(--red)", "var(--blue)"];
-const STEP_ACCENT = ["var(--gold)", "var(--red)", "var(--blue)"];
+const STEP_ACCENT = ["var(--gold)", "var(--red)", "var(--blue)", "var(--green)"];
 const READ_KEY = "nihongo-zero-minna-read";
 export default function MinnaClient() {
   const router = useRouter();
@@ -376,6 +378,7 @@ export default function MinnaClient() {
       {unitId === "intro" && <IntroClient />}
       {unitId === "bab-1" && <BabSatuClient />}
       {unitId === "bab-2" && <BabDuaClient />}
+      {unitId === "bab-3" && <BabTigaClient />}
       <div className="mn-readbar">
         <button className={`btn ${read[unitId] ? "btn-primary" : ""}`} onClick={() => toggleRead(unitId)}>{read[unitId] ? "✓ Sudah dipahami" : "Tandai dipahami"}</button>
         <span className="muted" style={{ fontSize: 12.5, flex: 1, minWidth: 160 }}>{read[unitId] ? "Unit ini sudah masuk hitungan progres Minna lu." : "Tandai kalau lu sudah selesai membaca unit ini."}</span>

@@ -3,15 +3,17 @@ import { useState } from "react";
 import Link from "next/link";
 import { BAB1_QUIZ } from "@/lib/minnaBab1";
 import { BAB2_QUIZ } from "@/lib/minnaBab2";
+import { BAB3_QUIZ } from "@/lib/minnaBab3";
 import { Reveal } from "@/components/ui";
 import { blip } from "@/lib/audio";
 import { useStore } from "@/lib/store";
-interface MQ { bab: 1 | 2; q: string; opts: string[]; answer: number; explain: string }
-const BANK: MQ[] = [...BAB1_QUIZ.map(x => ({ bab: 1 as const, ...x })), ...BAB2_QUIZ.map(x => ({ bab: 2 as const, ...x }))];
+interface MQ { bab: number; q: string; opts: string[]; answer: number; explain: string }
+const BANK: MQ[] = [...BAB1_QUIZ.map(x => ({ bab: 1, ...x })), ...BAB2_QUIZ.map(x => ({ bab: 2, ...x })), ...BAB3_QUIZ.map(x => ({ bab: 3, ...x }))];
 const SOURCES = [
   { id: "bab1", kanji: "一", label: "Minna Bab 1", desc: "は・です・か・も・の・さん, perkenalan diri, tabel negara·orang·bahasa.", n: BAB1_QUIZ.length },
-  { id: "bab2", kanji: "二", label: "Minna Bab 2", desc: "これ・それ・あれ, の jenis & pemilik, お～, そうですか, etiket tetangga.", n: BAB2_QUIZ.length },
-  { id: "mix", kanji: "混", label: "Campur 1 + 2", desc: "Diacak dari dua pelajaran sekaligus buat uji retensi lintas bab.", n: BANK.length }
+  { id: "bab2", kanji: "二", label: "Minna Bab 2", desc: "これ・それ・あそこ, の jenis & pemilik, お～, そうですか, etiket tetangga.", n: BAB2_QUIZ.length },
+  { id: "bab3", kanji: "三", label: "Minna Bab 3", desc: "ここ・そこ・あそこ, どこ／どちら, asal barang dengan の, tata letak toserba.", n: BAB3_QUIZ.length },
+  { id: "mix", kanji: "混", label: "Campur 1 + 2 + 3", desc: "Diacak dari tiga pelajaran sekaligus buat uji retensi lintas bab.", n: BANK.length }
 ];
 const LENGTHS = [10, 15, 20];
 const shuffle = (arr: MQ[]): MQ[] => {
@@ -19,9 +21,8 @@ const shuffle = (arr: MQ[]): MQ[] => {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 };
-const gradeOf = (pct: number) => pct >= 95 ? "S" : pct >= 85 ? "A" : pct >= 70 ? "B" : pct >= 55 ? "C" : "D";
 export default function MinnaQuiz() {
-  const [src, setSrc] = useState<"bab1" | "bab2" | "mix">("bab1");
+  const [src, setSrc] = useState<"bab1" | "bab2" | "bab3" | "mix">("bab1");
   const [len, setLen] = useState(20);
   const [pool, setPool] = useState<MQ[]>([]);
   const [idx, setIdx] = useState(0);
@@ -31,11 +32,10 @@ export default function MinnaQuiz() {
   const [done, setDone] = useState(false);
   const audio = useStore(s => s.audio);
   const q = pool[idx] ?? BANK[0];
-  const available = src === "bab1" ? BAB1_QUIZ.length : src === "bab2" ? BAB2_QUIZ.length : BANK.length;
+  const available = src === "bab1" ? BAB1_QUIZ.length : src === "bab2" ? BAB2_QUIZ.length : src === "bab3" ? BAB3_QUIZ.length : BANK.length;
   const take = Math.min(len, available);
-  const pct = pool.length ? Math.round(score / pool.length * 100) : 0;
   const start = () => {
-    const base = src === "bab1" ? BANK.filter(x => x.bab === 1) : src === "bab2" ? BANK.filter(x => x.bab === 2) : BANK;
+    const base = src === "bab1" ? BANK.filter(x => x.bab === 1) : src === "bab2" ? BANK.filter(x => x.bab === 2) : src === "bab3" ? BANK.filter(x => x.bab === 3) : BANK;
     setPool(shuffle(base).slice(0, take));
     setIdx(0); setAns(null); setScore(0); setDone(false); setStarted(true);
   };
@@ -51,15 +51,15 @@ export default function MinnaQuiz() {
       <Reveal>
         <div className="sec-head">
           <span className="kanji-badge">皆</span>
-          <div><h2>Latihan Minna no Nihongo</h2><p>Soal dari Pelajaran 1 dan 2 dipindah ke sini — jadi semua pengujian tetap satu tempat. Maksimal 20 soal per sesi, diacak tiap mulai.</p></div>
+          <div><h2>Latihan Minna no Nihongo</h2><p>Soal dari Pelajaran 1 sampai 3 dipindah ke sini — jadi semua pengujian tetap satu tempat. Maksimal 20 soal per sesi, diacak tiap mulai.</p></div>
         </div>
       </Reveal>
       {!started && (
         <>
-          <div className="grid g3">
+          <div className="grid g4">
             {SOURCES.map((s, i) => (
               <Reveal key={s.id} delay={i * 60}>
-                <button className={`card mn-src-pick ${src === s.id ? "on" : ""}`} onClick={() => setSrc(s.id as "bab1" | "bab2" | "mix")}>
+                <button className={`card mn-src-pick ${src === s.id ? "on" : ""}`} onClick={() => setSrc(s.id as "bab1" | "bab2" | "bab3" | "mix")}>
                   <span className="kanji-badge">{s.kanji}</span>
                   <b style={{ fontSize: 15 }}>{s.label}</b>
                   <span className="muted" style={{ fontSize: 12.5 }}>{s.desc}</span>
@@ -111,10 +111,10 @@ export default function MinnaQuiz() {
       {started && done && (
         <Reveal delay={60}>
           <div className="card" style={{ textAlign: "center" }}>
-            <p className="grade" style={{ color: pct >= 70 ? "var(--green)" : "var(--gold)" }}>{gradeOf(pct)}</p>
+            <p className="grade" style={{ color: score >= pool.length * 0.7 ? "var(--green)" : "var(--gold)" }}>{score >= pool.length * 0.95 ? "S" : score >= pool.length * 0.85 ? "A" : score >= pool.length * 0.7 ? "B" : score >= pool.length * 0.55 ? "C" : "D"}</p>
             <p style={{ fontSize: 30, fontWeight: 900, marginTop: 6 }}>{score}/{pool.length}</p>
-            <p className="muted" style={{ fontSize: 14, marginTop: 6 }}>{pct}% benar · {SOURCES.find(s => s.id === src)?.label}</p>
-            <p style={{ fontSize: 17, marginTop: 12 }}>{pct === 100 ? "Sempurna — materi ini udah pegang." : pct >= 70 ? "Bagus. Tinggal rapikan yang meleset." : "Balik dulu ke materinya, terus ulangi."}</p>
+            <p className="muted" style={{ fontSize: 14, marginTop: 6 }}>{Math.round(score / pool.length * 100)}% benar · {SOURCES.find(s => s.id === src)?.label}</p>
+            <p style={{ fontSize: 17, marginTop: 12 }}>{score === pool.length ? "Sempurna — materi ini udah pegang." : score >= pool.length * 0.7 ? "Bagus. Tinggal rapikan yang meleset." : "Balik dulu ke materinya, terus ulangi."}</p>
             <div className="cta-row" style={{ justifyContent: "center", marginTop: 18 }}>
               <button className="btn btn-primary" onClick={start}>🔄 Ulangi {pool.length} soal</button>
               <button className="btn btn-ghost" onClick={() => setStarted(false)}>Ganti sumber / jumlah</button>

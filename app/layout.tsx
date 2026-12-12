@@ -3,6 +3,7 @@ import "./globals.css";
 import AuthProvider from "@/components/AuthProvider";
 import AppFrame from "@/components/AppFrame";
 import Toasts from "@/components/Toasts";
+import RevealWatchdog from "@/components/RevealWatchdog";
 export const metadata: Metadata = {
   title: "NIHONGO ZERO — Belajar Bahasa Jepang dari Nol",
   description: "Belajar bahasa Jepang dari nol sampai siap kerja di Jepang. Mulai dari 208 kana, lanjut ke partikel dan kalimat percakapan. Ada jadwal tinjauan biar nggak lupa, plus catatan progres yang jujur."
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AppFrame>{children}</AppFrame>
         </AuthProvider>
         <Toasts />
+        <RevealWatchdog />
       </body>
     </html>
   );
